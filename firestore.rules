@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Parties: anyone can read (to join via code), only authenticated users can create
+    match /parties/{partyId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update, delete: if false; // Use admin SDK or Firebase console for edits
+
+      // Members: any authenticated user can join, read their own
+      match /members/{userId} {
+        allow read: if request.auth != null;
+        allow write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Characters: owner can write, anyone in the party can read
+    match /characters/{charId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // Sessions: anyone authenticated can read, only DM should write (honor system for now)
+    match /sessions/{sessionId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null;
+    }
+
+    // Encounters: anyone authenticated can read/write (DM-created)
+    match /encounters/{encId} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

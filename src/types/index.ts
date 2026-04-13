@@ -1,0 +1,242 @@
+// ─── Party & Members ────────────────────────────────────────────────────────
+
+export interface Party {
+  id: string
+  name: string
+  code: string
+  dmPasswordHash: string
+  createdAt: number
+}
+
+export interface Member {
+  userId: string
+  role: 'dm' | 'player'
+  displayName: string
+  joinedAt: number
+}
+
+// ─── Character Sheet (5e) ────────────────────────────────────────────────────
+
+export type AbilityKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha'
+
+export const ABILITY_LABELS: Record<AbilityKey, string> = {
+  str: 'Strength',
+  dex: 'Dexterity',
+  con: 'Constitution',
+  int: 'Intelligence',
+  wis: 'Wisdom',
+  cha: 'Charisma',
+}
+
+export type SkillKey =
+  | 'acrobatics' | 'animalHandling' | 'arcana' | 'athletics'
+  | 'deception' | 'history' | 'insight' | 'intimidation'
+  | 'investigation' | 'medicine' | 'nature' | 'perception'
+  | 'performance' | 'persuasion' | 'religion' | 'sleightOfHand'
+  | 'stealth' | 'survival'
+
+export const SKILL_ABILITY: Record<SkillKey, AbilityKey> = {
+  acrobatics: 'dex', animalHandling: 'wis', arcana: 'int', athletics: 'str',
+  deception: 'cha', history: 'int', insight: 'wis', intimidation: 'cha',
+  investigation: 'int', medicine: 'wis', nature: 'int', perception: 'wis',
+  performance: 'cha', persuasion: 'cha', religion: 'int', sleightOfHand: 'dex',
+  stealth: 'dex', survival: 'wis',
+}
+
+export const SKILL_LABELS: Record<SkillKey, string> = {
+  acrobatics: 'Acrobatics', animalHandling: 'Animal Handling', arcana: 'Arcana',
+  athletics: 'Athletics', deception: 'Deception', history: 'History',
+  insight: 'Insight', intimidation: 'Intimidation', investigation: 'Investigation',
+  medicine: 'Medicine', nature: 'Nature', perception: 'Perception',
+  performance: 'Performance', persuasion: 'Persuasion', religion: 'Religion',
+  sleightOfHand: 'Sleight of Hand', stealth: 'Stealth', survival: 'Survival',
+}
+
+export interface SpellSlotLevel {
+  max: number
+  used: number
+}
+
+export interface Attack {
+  id: string
+  name: string
+  bonus: string
+  damage: string
+  damageType: string
+  notes: string
+}
+
+export interface Feature {
+  id: string
+  name: string
+  source: string
+  description: string
+}
+
+export interface Character {
+  id: string
+  userId: string
+  partyId: string
+
+  // Identity
+  name: string
+  class: string
+  subclass: string
+  race: string
+  background: string
+  alignment: string
+  level: number
+  experiencePoints: number
+
+  // Core stats
+  hp: { current: number; max: number; temp: number }
+  ac: number
+  speed: number
+  initiative: number
+  proficiencyBonus: number
+  passivePerception: number
+  inspiration: boolean
+
+  // Abilities
+  abilityScores: Record<AbilityKey, number>
+  savingThrowProficiencies: Record<AbilityKey, boolean>
+  skillProficiencies: Record<SkillKey, boolean>
+  skillExpertise: Record<SkillKey, boolean>
+
+  // Combat
+  hitDice: { total: number; remaining: number; die: string }
+  deathSaves: { successes: number; failures: number }
+  attacks: Attack[]
+
+  // Spells
+  spellcastingAbility: AbilityKey | ''
+  spellSaveDC: number
+  spellAttackBonus: number
+  spellSlots: Record<`level${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`, SpellSlotLevel>
+
+  // Inventory & Features
+  features: Feature[]
+  equipment: string
+  currency: { cp: number; sp: number; ep: number; gp: number; pp: number }
+
+  // Notes
+  notes: string
+  backstory: string
+
+  updatedAt: number
+}
+
+// ─── Session / Combat ────────────────────────────────────────────────────────
+
+export type Condition =
+  | 'blinded' | 'charmed' | 'deafened' | 'exhaustion'
+  | 'frightened' | 'grappled' | 'incapacitated' | 'invisible'
+  | 'paralyzed' | 'petrified' | 'poisoned' | 'prone'
+  | 'restrained' | 'stunned' | 'unconscious'
+
+export const CONDITION_LABELS: Record<Condition, string> = {
+  blinded: 'Blinded', charmed: 'Charmed', deafened: 'Deafened',
+  exhaustion: 'Exhaustion', frightened: 'Frightened', grappled: 'Grappled',
+  incapacitated: 'Incapacitated', invisible: 'Invisible', paralyzed: 'Paralyzed',
+  petrified: 'Petrified', poisoned: 'Poisoned', prone: 'Prone',
+  restrained: 'Restrained', stunned: 'Stunned', unconscious: 'Unconscious',
+}
+
+export interface InitiativeEntry {
+  id: string
+  type: 'player' | 'creature'
+  characterId?: string   // if player
+  name: string
+  hp: { current: number; max: number }
+  ac: number
+  initiative: number
+  conditions: Condition[]
+  visible: boolean       // DM toggle — creatures hidden by default
+  deathSaves: { successes: number; failures: number }
+}
+
+export interface Session {
+  id: string
+  partyId: string
+  active: boolean
+  combatMode: boolean
+  currentTurn: number    // index into initiative array
+  round: number
+  initiative: InitiativeEntry[]
+  dmMessage: string
+  dmMessageVisible: boolean
+  updatedAt: number
+}
+
+// ─── Encounters ──────────────────────────────────────────────────────────────
+
+export interface EncounterCreature {
+  id: string
+  name: string
+  maxHp: number
+  ac: number
+  initiativeBonus: number
+  type: string
+  quantity: number
+}
+
+export interface Encounter {
+  id: string
+  partyId: string
+  name: string
+  description: string
+  creatures: EncounterCreature[]
+  createdAt: number
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+export function abilityModifier(score: number): number {
+  return Math.floor((score - 10) / 2)
+}
+
+export function formatModifier(mod: number): string {
+  return mod >= 0 ? `+${mod}` : `${mod}`
+}
+
+export function blankCharacter(userId: string, partyId: string): Omit<Character, 'id'> {
+  const emptySlot = { max: 0, used: 0 }
+  return {
+    userId, partyId,
+    name: '', class: '', subclass: '', race: '', background: '',
+    alignment: '', level: 1, experiencePoints: 0,
+    hp: { current: 0, max: 0, temp: 0 },
+    ac: 10, speed: 30, initiative: 0, proficiencyBonus: 2,
+    passivePerception: 10, inspiration: false,
+    abilityScores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    savingThrowProficiencies: { str: false, dex: false, con: false, int: false, wis: false, cha: false },
+    skillProficiencies: {
+      acrobatics: false, animalHandling: false, arcana: false, athletics: false,
+      deception: false, history: false, insight: false, intimidation: false,
+      investigation: false, medicine: false, nature: false, perception: false,
+      performance: false, persuasion: false, religion: false, sleightOfHand: false,
+      stealth: false, survival: false,
+    },
+    skillExpertise: {
+      acrobatics: false, animalHandling: false, arcana: false, athletics: false,
+      deception: false, history: false, insight: false, intimidation: false,
+      investigation: false, medicine: false, nature: false, perception: false,
+      performance: false, persuasion: false, religion: false, sleightOfHand: false,
+      stealth: false, survival: false,
+    },
+    hitDice: { total: 1, remaining: 1, die: 'd8' },
+    deathSaves: { successes: 0, failures: 0 },
+    attacks: [],
+    spellcastingAbility: '',
+    spellSaveDC: 0, spellAttackBonus: 0,
+    spellSlots: {
+      level1: emptySlot, level2: emptySlot, level3: emptySlot,
+      level4: emptySlot, level5: emptySlot, level6: emptySlot,
+      level7: emptySlot, level8: emptySlot, level9: emptySlot,
+    },
+    features: [], equipment: '',
+    currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
+    notes: '', backstory: '',
+    updatedAt: Date.now(),
+  }
+}

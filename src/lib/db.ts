@@ -1,0 +1,120 @@
+import {
+  collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+  query, where, onSnapshot, addDoc, serverTimestamp, Unsubscribe,
+} from 'firebase/firestore'
+import { db } from './firebase'
+import type { Party, Member, Character, Session, Encounter, InitiativeEntry } from '../types'
+
+// ─── Party ───────────────────────────────────────────────────────────────────
+
+export async function createParty(data: Omit<Party, 'id'>): Promise<string> {
+  const ref = await addDoc(collection(db, 'parties'), { ...data, createdAt: Date.now() })
+  return ref.id
+}
+
+export async function getPartyByCode(code: string): Promise<Party | null> {
+  const q = query(collection(db, 'parties'), where('code', '==', code.toUpperCase()))
+  const snap = await getDocs(q)
+  if (snap.empty) return null
+  const d = snap.docs[0]
+  return { id: d.id, ...d.data() } as Party
+}
+
+export async function getParty(partyId: string): Promise<Party | null> {
+  const snap = await getDoc(doc(db, 'parties', partyId))
+  if (!snap.exists()) return null
+  return { id: snap.id, ...snap.data() } as Party
+}
+
+// ─── Members ─────────────────────────────────────────────────────────────────
+
+export async function joinParty(partyId: string, member: Member): Promise<void> {
+  await setDoc(doc(db, 'parties', partyId, 'members', member.userId), member)
+}
+
+export function subscribeMembers(partyId: string, cb: (members: Member[]) => void): Unsubscribe {
+  return onSnapshot(collection(db, 'parties', partyId, 'members'), snap => {
+    cb(snap.docs.map(d => d.data() as Member))
+  })
+}
+
+// ─── Characters ──────────────────────────────────────────────────────────────
+
+export async function createCharacter(character: Omit<Character, 'id'>): Promise<string> {
+  const ref = await addDoc(collection(db, 'characters'), { ...character, updatedAt: Date.now() })
+  return ref.id
+}
+
+export async function updateCharacter(id: string, data: Partial<Character>): Promise<void> {
+  await updateDoc(doc(db, 'characters', id), { ...data, updatedAt: Date.now() })
+}
+
+export async function deleteCharacter(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'characters', id))
+}
+
+export function subscribeCharacters(partyId: string, cb: (chars: Character[]) => void): Unsubscribe {
+  const q = query(collection(db, 'characters'), where('partyId', '==', partyId))
+  return onSnapshot(q, snap => {
+    cb(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Character))
+  })
+}
+
+export function subscribeMyCharacter(partyId: string, userId: string, cb: (char: Character | null) => void): Unsubscribe {
+  const q = query(
+    collection(db, 'characters'),
+    where('partyId', '==', partyId),
+    where('userId', '==', userId)
+  )
+  return onSnapshot(q, snap => {
+    cb(snap.empty ? null : ({ id: snap.docs[0].id, ...snap.docs[0].data() }) as Character)
+  })
+}
+
+// ─── Session ─────────────────────────────────────────────────────────────────
+
+export async function getOrCreateSession(partyId: string): Promise<Session> {
+  const ref = doc(db, 'sessions', partyId)
+  const snap = await getDoc(ref)
+  if (snap.exists()) return { id: snap.id, ...snap.data() } as Session
+  const session: Omit<Session, 'id'> = {
+    partyId, active: true, combatMode: false,
+    currentTurn: 0, round: 1, initiative: [],
+    dmMessage: '', dmMessageVisible: false,
+    updatedAt: Date.now(),
+  }
+  await setDoc(ref, session)
+  return { id: partyId, ...session }
+}
+
+export async function updateSession(partyId: string, data: Partial<Session>): Promise<void> {
+  await updateDoc(doc(db, 'sessions', partyId), { ...data, updatedAt: Date.now() })
+}
+
+export function subscribeSession(partyId: string, cb: (session: Session | null) => void): Unsubscribe {
+  return onSnapshot(doc(db, 'sessions', partyId), snap => {
+    cb(snap.exists() ? ({ id: snap.id, ...snap.data() }) as Session : null)
+  })
+}
+
+// ─── Encounters ──────────────────────────────────────────────────────────────
+
+export async function createEncounter(encounter: Omit<Encounter, 'id'>): Promise<string> {
+  const ref = await addDoc(collection(db, 'encounters'), { ...encounter, createdAt: Date.now() })
+  return ref.id
+}
+
+export async function updateEncounter(id: string, data: Partial<Encounter>): Promise<void> {
+  await updateDoc(doc(db, 'encounters', id), data)
+}
+
+export async function deleteEncounter(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'encounters', id))
+}
+
+export function subscribeEncounters(partyId: string, cb: (encounters: Encounter[]) => void): Unsubscribe {
+  const q = query(collection(db, 'encounters'), where('partyId', '==', partyId))
+  return onSnapshot(q, snap => {
+    cb(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Encounter))
+  })
+}

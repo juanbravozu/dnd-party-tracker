@@ -1,0 +1,235 @@
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+import { PartyProvider, useParty } from '../hooks/useParty'
+import { getPartyByCode, getOrCreateSession, updateSession, subscribeEncounters } from '../lib/db'
+import type { Character, Party, Encounter } from '../types'
+import PartyOverview from '../components/dm/PartyOverview'
+import InitiativeTracker from '../components/dm/InitiativeTracker'
+import EncounterManager from '../components/dm/EncounterManager'
+import CharacterHeader from '../components/player/CharacterHeader'
+import CoreStatsTab from '../components/player/CoreStatsTab'
+import CombatTab from '../components/player/CombatTab'
+import SpellsTab from '../components/player/SpellsTab'
+import FeaturesTab from '../components/player/FeaturesTab'
+import NotesTab from '../components/player/NotesTab'
+
+export default function DMView() {
+  const { code } = useParams<{ code: string }>()
+  const { user, loading } = useAuth()
+  const [party, setParty] = useState<Party | null>(null)
+  const [fetching, setFetching] = useState(true)
+
+  useEffect(() => {
+    if (!code) return
+    getPartyByCode(code).then(p => { setParty(p); setFetching(false) })
+  }, [code])
+
+  useEffect(() => {
+    if (party) getOrCreateSession(party.id)
+  }, [party])
+
+  if (loading || fetching) return <Loader />
+  if (!party || !user) return <div className="min-h-screen bg-obsidian-950 flex items-center justify-center"><p className="text-ash-400">Party not found.</p></div>
+
+  return (
+    <PartyProvider partyId={party.id}>
+      <DMDashboard party={party} />
+    </PartyProvider>
+  )
+}
+
+function DMDashboard({ party }: { party: Party }) {
+  const { session, characters, partyId } = useParty()
+  const [encounters, setEncounters] = useState<Encounter[]>([])
+  const [panel, setPanel] = useState<'overview' | 'initiative' | 'encounters'>('overview')
+  const [sheetChar, setSheetChar] = useState<Character | null>(null)
+  const [sheetTab, setSheetTab] = useState<'core' | 'combat' | 'spells' | 'features' | 'notes'>('core')
+  const [dmMessage, setDmMessage] = useState(session?.dmMessage ?? '')
+  const [messageVisible, setMessageVisible] = useState(session?.dmMessageVisible ?? false)
+
+  useEffect(() => {
+    const unsub = subscribeEncounters(partyId, setEncounters)
+    return unsub
+  }, [partyId])
+
+  useEffect(() => {
+    if (session) {
+      setDmMessage(session.dmMessage)
+      setMessageVisible(session.dmMessageVisible)
+    }
+  }, [session?.dmMessage, session?.dmMessageVisible])
+
+  async function toggleCombat() {
+    if (!session) return
+    await updateSession(partyId, { combatMode: !session.combatMode })
+  }
+
+  async function broadcastMessage() {
+    await updateSession(partyId, { dmMessage, dmMessageVisible: true })
+    setMessageVisible(true)
+  }
+
+  async function clearMessage() {
+    await updateSession(partyId, { dmMessage: '', dmMessageVisible: false })
+    setDmMessage('')
+    setMessageVisible(false)
+  }
+
+  const tabs = [
+    { key: 'overview', label: 'Party' },
+    { key: 'initiative', label: 'Initiative' },
+    { key: 'encounters', label: 'Encounters' },
+  ] as const
+
+  const sheetTabs = [
+    { key: 'core', label: 'Stats' },
+    { key: 'combat', label: 'Combat' },
+    { key: 'spells', label: 'Spells' },
+    { key: 'features', label: 'Features' },
+    { key: 'notes', label: 'Notes' },
+  ] as const
+
+  return (
+    <div className="min-h-screen bg-obsidian-950">
+      {/* Top bar */}
+      <div className="sticky top-0 z-20 bg-obsidian-900/95 backdrop-blur border-b border-obsidian-700 px-4 py-2">
+        <div className="max-w-5xl mx-auto flex items-center justify-between">
+          <div>
+            <p className="font-display text-xs text-ember-400 tracking-widest">DUNGEON MASTER</p>
+            <p className="font-display text-sm text-ash-200">{party.name}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={toggleCombat}
+              className={`px-3 py-1.5 rounded text-xs font-display tracking-wider transition-all ${
+                session?.combatMode
+                  ? 'bg-crimson-600 text-white ember-glow'
+                  : 'border border-obsidian-600 text-ash-400 hover:border-ash-500'
+              }`}
+            >
+              {session?.combatMode ? '⚔ Combat Mode ON' : '⚔ Combat Mode'}
+            </button>
+            <a
+              href={`/party/${party.code}/general`}
+              target="_blank" rel="noreferrer"
+              className="btn-ghost text-xs"
+            >
+              General View ↗
+            </a>
+            <span className="font-mono text-xs text-ash-600 bg-obsidian-800 px-2 py-1 rounded">
+              {party.code}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-5xl mx-auto px-4 py-5 space-y-5">
+        {/* DM Message broadcaster */}
+        <div className="card p-4">
+          <p className="section-title">DM Message → General View</p>
+          <div className="flex gap-2">
+            <input
+              className="input flex-1"
+              placeholder="Announce something to all players…"
+              value={dmMessage}
+              onChange={e => setDmMessage(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && broadcastMessage()}
+            />
+            <button className="btn-primary flex-shrink-0" onClick={broadcastMessage} disabled={!dmMessage.trim()}>
+              Broadcast
+            </button>
+            {messageVisible && (
+              <button className="btn-ghost flex-shrink-0 text-xs" onClick={clearMessage}>Clear</button>
+            )}
+          </div>
+          {messageVisible && (
+            <p className="text-jade-400 text-xs mt-2 font-display tracking-wider">✓ Message visible to players</p>
+          )}
+        </div>
+
+        {/* Main panel */}
+        <div className="card">
+          <div className="flex border-b border-obsidian-700">
+            {tabs.map(t => (
+              <button
+                key={t.key}
+                className={`tab ${panel === t.key ? 'tab-active' : ''}`}
+                onClick={() => setPanel(t.key)}
+              >
+                {t.label}
+                {t.key === 'initiative' && session?.combatMode && (
+                  <span className="ml-2 w-2 h-2 rounded-full bg-ember-500 inline-block" />
+                )}
+              </button>
+            ))}
+          </div>
+          <div className="p-4">
+            {panel === 'overview' && (
+              <PartyOverview characters={characters} onViewSheet={c => { setSheetChar(c); setSheetTab('core') }} />
+            )}
+            {panel === 'initiative' && session && (
+              <InitiativeTracker
+                session={session}
+                characters={characters}
+                encounters={encounters}
+                partyId={partyId}
+              />
+            )}
+            {panel === 'encounters' && (
+              <EncounterManager encounters={encounters} partyId={partyId} />
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Character sheet modal */}
+      {sheetChar && (
+        <div className="fixed inset-0 z-50 bg-obsidian-950/90 backdrop-blur flex items-start justify-center overflow-y-auto py-8 px-4">
+          <div className="w-full max-w-3xl animate-slide-up">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-lg text-ash-100">{sheetChar.name}'s Sheet</h2>
+              <button className="btn-ghost text-xs" onClick={() => setSheetChar(null)}>✕ Close</button>
+            </div>
+
+            <div className="space-y-4">
+              <CharacterHeader character={sheetChar} readonly />
+
+              <div className="card">
+                <div className="flex border-b border-obsidian-700 overflow-x-auto">
+                  {sheetTabs.map(t => (
+                    <button
+                      key={t.key}
+                      className={`tab whitespace-nowrap ${sheetTab === t.key ? 'tab-active' : ''}`}
+                      onClick={() => setSheetTab(t.key)}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="p-4">
+                  {sheetTab === 'core'     && <CoreStatsTab character={sheetChar} readonly />}
+                  {sheetTab === 'combat'   && <CombatTab character={sheetChar} readonly />}
+                  {sheetTab === 'spells'   && <SpellsTab character={sheetChar} readonly />}
+                  {sheetTab === 'features' && <FeaturesTab character={sheetChar} readonly />}
+                  {sheetTab === 'notes'    && <NotesTab character={sheetChar} readonly />}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Loader() {
+  return (
+    <div className="min-h-screen bg-obsidian-950 flex items-center justify-center">
+      <div className="text-center">
+        <div className="w-8 h-8 border-2 border-ember-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <p className="text-ash-500 font-display text-sm tracking-wider">Loading DM dashboard…</p>
+      </div>
+    </div>
+  )
+}

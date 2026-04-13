@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-obsidian-950 text-ash-100;
+    font-family: 'Crimson Pro', serif;
+    font-size: 16px;
+  }
+
+  h1, h2, h3 {
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.05em;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.obsidian.600') transparent;
+  }
+  *::-webkit-scrollbar { width: 6px; height: 6px; }
+  *::-webkit-scrollbar-thumb { background: theme('colors.obsidian.600'); border-radius: 3px; }
+}
+
+@layer components {
+  .card {
+    @apply bg-obsidian-800 border border-obsidian-600 rounded-lg;
+  }
+
+  .card-inner {
+    @apply bg-obsidian-900 border border-obsidian-700 rounded-md;
+  }
+
+  .btn-primary {
+    @apply bg-ember-500 hover:bg-ember-400 text-white font-display text-sm tracking-wider
+           px-4 py-2 rounded transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent hover:bg-obsidian-700 text-ash-300 hover:text-ash-100
+           border border-obsidian-600 text-sm px-3 py-1.5 rounded transition-colors duration-150;
+  }
+
+  .btn-danger {
+    @apply bg-crimson-600 hover:bg-crimson-500 text-white text-sm px-3 py-1.5 rounded transition-colors duration-150;
+  }
+
+  .input {
+    @apply bg-obsidian-900 border border-obsidian-600 rounded px-3 py-1.5
+           text-ash-100 placeholder-ash-500 text-sm
+           focus:outline-none focus:border-ember-500 focus:ring-1 focus:ring-ember-500
+           transition-colors duration-150 w-full;
+  }
+
+  .label {
+    @apply text-ash-400 text-xs font-display tracking-widest uppercase mb-1 block;
+  }
+
+  .stat-box {
+    @apply card-inner flex flex-col items-center justify-center p-2 text-center;
+  }
+
+  .stat-value {
+    @apply text-ash-100 font-mono text-xl font-medium;
+  }
+
+  .stat-label {
+    @apply text-ash-500 text-xs font-display tracking-widest uppercase mt-0.5;
+  }
+
+  .hp-bar-bg {
+    @apply h-1.5 rounded-full bg-obsidian-700 overflow-hidden;
+  }
+
+  .hp-bar-fill {
+    @apply h-full rounded-full transition-all duration-500;
+  }
+
+  .section-title {
+    @apply font-display text-xs tracking-widest uppercase text-ash-500 mb-3;
+  }
+
+  .tab {
+    @apply px-4 py-2 text-sm font-display tracking-wider text-ash-400
+           hover:text-ash-100 border-b-2 border-transparent
+           hover:border-obsidian-600 transition-all duration-150 cursor-pointer;
+  }
+
+  .tab-active {
+    @apply text-ember-400 border-ember-500;
+  }
+
+  .condition-badge {
+    @apply text-xs px-2 py-0.5 rounded-full border font-display tracking-wide;
+  }
+
+  .divider {
+    @apply border-t border-obsidian-700 my-4;
+  }
+
+  .ember-glow {
+    box-shadow: 0 0 20px theme('colors.ember.600' / 30%);
+  }
+}

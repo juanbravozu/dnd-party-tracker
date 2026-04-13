@@ -1,0 +1,26 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { AuthProvider } from './hooks/useAuth'
+import Landing from './views/Landing'
+import JoinView from './views/JoinView'
+import PlayerView from './views/PlayerView'
+import DMView from './views/DMView'
+import GeneralView from './views/GeneralView'
+ 
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/party/:code/join" element={<JoinView />} />
+          <Route path="/party/:code/player/:userId" element={<PlayerView />} />
+          <Route path="/party/:code/player" element={<PlayerView />} />
+          <Route path="/party/:code/dm" element={<DMView />} />
+          <Route path="/party/:code/general" element={<GeneralView />} />
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}
+ 
