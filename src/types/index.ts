@@ -66,11 +66,39 @@ export interface Attack {
   notes: string
 }
 
+export type SpellSchool =
+  | 'abjuration' | 'conjuration' | 'divination' | 'enchantment'
+  | 'evocation' | 'illusion' | 'necromancy' | 'transmutation'
+
+export interface Spell {
+  id: string
+  name: string
+  level: number          // 0 = cantrip
+  school: SpellSchool
+  castingTime: string    // e.g. "1 action", "1 bonus action", "1 reaction"
+  range: string          // e.g. "60 ft", "Self", "Touch"
+  components: string     // e.g. "V, S, M (a pinch of dust)"
+  duration: string       // e.g. "Instantaneous", "1 minute", "Concentration, up to 1 hour"
+  description: string
+  damage: string         // optional, e.g. "8d6 fire"
+  saveType: string       // optional, e.g. "DEX", "CON"
+  ritual: boolean
+  concentration: boolean
+  prepared: boolean
+}
+
 export interface Feature {
   id: string
   name: string
   source: string
   description: string
+}
+
+export interface ClassEntry {
+  class: string
+  subclass: string
+  level: number
+  hitDie: string
 }
 
 export interface Character {
@@ -80,12 +108,14 @@ export interface Character {
 
   // Identity
   name: string
+  // Legacy single-class fields kept for backward compat; classes[] is source of truth when non-empty
   class: string
   subclass: string
+  level: number          // total level (sum of classes[].level, or legacy level)
+  classes: ClassEntry[]  // multiclassing support; empty means use legacy class/subclass/level
   race: string
   background: string
   alignment: string
-  level: number
   experiencePoints: number
 
   // Core stats
@@ -113,6 +143,7 @@ export interface Character {
   spellSaveDC: number
   spellAttackBonus: number
   spellSlots: Record<`level${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`, SpellSlotLevel>
+  spells: Spell[]
 
   // Inventory & Features
   features: Feature[]
@@ -203,7 +234,7 @@ export function blankCharacter(userId: string, partyId: string): Omit<Character,
   const emptySlot = { max: 0, used: 0 }
   return {
     userId, partyId,
-    name: '', class: '', subclass: '', race: '', background: '',
+    name: '', class: '', subclass: '', classes: [], race: '', background: '',
     alignment: '', level: 1, experiencePoints: 0,
     hp: { current: 0, max: 0, temp: 0 },
     ac: 10, speed: 30, initiative: 0, proficiencyBonus: 2,
@@ -234,6 +265,7 @@ export function blankCharacter(userId: string, partyId: string): Omit<Character,
       level4: emptySlot, level5: emptySlot, level6: emptySlot,
       level7: emptySlot, level8: emptySlot, level9: emptySlot,
     },
+    spells: [],
     features: [], equipment: '',
     currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
     notes: '', backstory: '',

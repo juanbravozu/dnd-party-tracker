@@ -11,6 +11,7 @@ import DeathSaves from '../components/player/DeathSaves'
 import CoreStatsTab from '../components/player/CoreStatsTab'
 import CombatTab from '../components/player/CombatTab'
 import SpellsTab from '../components/player/SpellsTab'
+import AttacksTab from '../components/player/AttacksTab'
 import FeaturesTab from '../components/player/FeaturesTab'
 import NotesTab from '../components/player/NotesTab'
 
@@ -56,7 +57,7 @@ export default function PlayerView() {
 function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
   const [character, setCharacter] = useState<Character | null | undefined>(undefined)
   const [creating, setCreating] = useState(false)
-  const [tab, setTab] = useState<'core' | 'combat' | 'spells' | 'features' | 'notes'>('core')
+  const [tab, setTab] = useState<'core' | 'combat' | 'attacks' | 'spells' | 'features' | 'notes'>('core')
 
   useEffect(() => {
     const unsub = subscribeMyCharacter(party.id, userId, setCharacter)
@@ -89,6 +90,7 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
   const tabs = [
     { key: 'core', label: 'Stats' },
     { key: 'combat', label: 'Combat' },
+    { key: 'attacks', label: 'Attacks' },
     { key: 'spells', label: 'Spells' },
     { key: 'features', label: 'Features' },
     { key: 'notes', label: 'Notes' },
@@ -138,6 +140,7 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
           <div className="p-4">
             {tab === 'core'     && <CoreStatsTab character={character} />}
             {tab === 'combat'   && <CombatTab character={character} />}
+            {tab === 'attacks'  && <AttacksTab character={character} />}
             {tab === 'spells'   && <SpellsTab character={character} />}
             {tab === 'features' && <FeaturesTab character={character} />}
             {tab === 'notes'    && <NotesTab character={character} />}

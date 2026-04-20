@@ -2,13 +2,11 @@ import { useState } from 'react'
 import type { Character } from '../../types'
 import { updateCharacter } from '../../lib/db'
 
-interface Props {
-  character: Character
-}
+interface Props { character: Character }
 
 export default function HpAdjuster({ character }: Props) {
   const [delta, setDelta] = useState('')
-  const [mode, setMode] = useState<'damage' | 'heal'>('damage')
+  const [mode, setMode] = useState<'damage' | 'heal' | 'temp'>('damage')
   const [busy, setBusy] = useState(false)
 
   const { hp } = character
@@ -18,11 +16,14 @@ export default function HpAdjuster({ character }: Props) {
     if (!n || n <= 0) return
     setBusy(true)
 
-    let newCurrent = hp.current
-    let newTemp = hp.temp
-
-    if (mode === 'damage') {
-      // Temp HP absorbs damage first
+    if (mode === 'temp') {
+      // Temp HP doesn't stack — keep the higher value
+      await updateCharacter(character.id, {
+        hp: { ...hp, temp: Math.max(hp.temp, n) },
+      })
+    } else if (mode === 'damage') {
+      let newCurrent = hp.current
+      let newTemp = hp.temp
       if (newTemp > 0) {
         const absorbed = Math.min(newTemp, n)
         newTemp -= absorbed
@@ -30,32 +31,30 @@ export default function HpAdjuster({ character }: Props) {
       } else {
         newCurrent -= n
       }
-      newCurrent = Math.max(0, newCurrent)
+      await updateCharacter(character.id, {
+        hp: { current: Math.max(0, newCurrent), max: hp.max, temp: newTemp },
+      })
     } else {
-      newCurrent = Math.min(hp.max, hp.current + n)
+      // heal
+      const newCurrent = Math.min(hp.max, hp.current + n)
+      await updateCharacter(character.id, {
+        hp: { current: newCurrent, max: hp.max, temp: hp.temp },
+        // Reset death saves when healing from 0
+        ...(hp.current === 0 ? { deathSaves: { successes: 0, failures: 0 } } : {}),
+      })
     }
 
-    await updateCharacter(character.id, {
-      hp: { current: newCurrent, max: hp.max, temp: newTemp },
-      // Reset death saves on healing from 0
-      ...(mode === 'heal' && hp.current === 0
-        ? { deathSaves: { successes: 0, failures: 0 } }
-        : {}),
-    })
     setDelta('')
     setBusy(false)
   }
 
-  async function setTemp() {
-    const n = parseInt(delta)
-    if (!n || n <= 0) return
-    setBusy(true)
-    // Temp HP doesn't stack — take the higher value
+  async function updateMax(value: string) {
+    const n = parseInt(value)
+    if (isNaN(n) || n < 0) return
+    const newCurrent = hp.max === 0 ? n : Math.min(hp.current, n)
     await updateCharacter(character.id, {
-      hp: { ...hp, temp: Math.max(hp.temp, n) },
+      hp: { current: newCurrent, max: n, temp: hp.temp },
     })
-    setDelta('')
-    setBusy(false)
   }
 
   const pct = hp.max > 0 ? Math.min(100, (hp.current / hp.max) * 100) : 0
@@ -64,16 +63,6 @@ export default function HpAdjuster({ character }: Props) {
     pct > 30 ? 'bg-ember-400' :
     pct > 0  ? 'bg-crimson-500' :
                'bg-crimson-700 animate-pulse-slow'
-
-  async function updateMax(value: string) {
-    const n = parseInt(value)
-    if (isNaN(n) || n < 0) return
-    // When setting max HP for the first time (was 0), also set current to max
-    const newCurrent = hp.max === 0 ? n : Math.min(hp.current, n)
-    await updateCharacter(character.id, {
-      hp: { current: newCurrent, max: n, temp: hp.temp },
-    })
-  }
 
   return (
     <div className="card p-4 space-y-3">
@@ -87,6 +76,7 @@ export default function HpAdjuster({ character }: Props) {
             <input
               className="w-14 bg-transparent font-mono text-2xl text-ash-400 border-b border-obsidian-600 focus:border-ember-500 outline-none text-center"
               type="number"
+              inputMode="numeric"
               min="0"
               value={hp.max || ''}
               placeholder="Max"
@@ -94,7 +84,7 @@ export default function HpAdjuster({ character }: Props) {
               title="Set maximum HP"
             />
             {hp.temp > 0 && (
-              <span className="ml-2 text-arcane-400 font-mono text-lg">+{hp.temp}</span>
+              <span className="ml-2 text-arcane-400 font-mono text-lg">+{hp.temp} temp</span>
             )}
           </div>
           {hp.max === 0 && (
@@ -118,54 +108,51 @@ export default function HpAdjuster({ character }: Props) {
         </div>
       )}
 
-      {/* Adjuster */}
-      <div className="flex gap-2 pt-1">
+      {/* Mode selector */}
+      <div className="flex gap-1.5">
+        {(['damage', 'heal', 'temp'] as const).map(m => (
+          <button
+            key={m}
+            onClick={() => setMode(m)}
+            className={`flex-1 py-1.5 rounded text-sm font-display tracking-wide transition-colors capitalize ${
+              mode === m
+                ? m === 'damage' ? 'bg-crimson-600 text-white'
+                  : m === 'heal' ? 'bg-jade-500 text-obsidian-950'
+                  : 'bg-arcane-500 text-white'
+                : 'bg-obsidian-700 text-ash-400 hover:text-ash-200'
+            }`}
+          >
+            {m === 'temp' ? 'Temp HP' : m.charAt(0).toUpperCase() + m.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      {/* Amount input + Apply */}
+      <div className="flex gap-2">
         <input
-          className="input font-mono text-center text-lg w-20 flex-shrink-0"
+          className="input font-mono text-center text-lg flex-1"
           type="number"
+          inputMode="numeric"
           min="0"
-          placeholder="0"
+          placeholder="Amount"
           value={delta}
           onChange={e => setDelta(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && apply()}
         />
-        <div className="flex gap-1.5 flex-1">
-          <button
-            className={`flex-1 py-1.5 rounded text-sm font-display tracking-wide transition-colors ${
-              mode === 'damage'
-                ? 'bg-crimson-600 text-white'
-                : 'bg-obsidian-700 text-ash-400 hover:text-ash-200'
-            }`}
-            onClick={() => setMode('damage')}
-          >
-            Damage
-          </button>
-          <button
-            className={`flex-1 py-1.5 rounded text-sm font-display tracking-wide transition-colors ${
-              mode === 'heal'
-                ? 'bg-jade-500 text-obsidian-950'
-                : 'bg-obsidian-700 text-ash-400 hover:text-ash-200'
-            }`}
-            onClick={() => setMode('heal')}
-          >
-            Heal
-          </button>
-          <button
-            className="flex-1 py-1.5 rounded text-sm font-display tracking-wide bg-obsidian-700 text-arcane-400 hover:bg-obsidian-600 transition-colors"
-            onClick={setTemp}
-            title="Set temporary HP (takes the higher value)"
-          >
-            Temp
-          </button>
-        </div>
+        <button
+          className="btn-primary px-6"
+          onClick={apply}
+          disabled={busy || !delta || parseInt(delta) <= 0}
+        >
+          Apply
+        </button>
       </div>
-      <button
-        className="btn-primary w-full"
-        onClick={apply}
-        disabled={busy || !delta || parseInt(delta) <= 0}
-      >
-        Apply
-      </button>
+
+      {mode === 'temp' && (
+        <p className="text-ash-600 text-xs">
+          Temp HP doesn't stack — keeps the higher value.
+        </p>
+      )}
     </div>
   )
 }

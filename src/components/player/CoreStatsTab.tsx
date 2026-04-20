@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import type { Character, AbilityKey, SkillKey } from '../../types'
 import { ABILITY_LABELS, SKILL_LABELS, SKILL_ABILITY, abilityModifier, formatModifier } from '../../types'
 import { updateCharacter } from '../../lib/db'
@@ -14,6 +14,43 @@ export default function CoreStatsTab({ character, readonly = false }: Props) {
         <SkillsPanel character={character} readonly={readonly} />
       </div>
     </div>
+  )
+}
+
+// Controlled number input that allows an empty intermediate state while typing
+function NumInput({ value, min = 1, max = 30, className, onCommit }: {
+  value: number
+  min?: number
+  max?: number
+  className?: string
+  onCommit: (n: number) => void
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const displayed = draft !== null ? draft : String(value)
+
+  return (
+    <input
+      className={className}
+      type="number"
+      inputMode="numeric"
+      min={min}
+      max={max}
+      value={displayed}
+      onChange={e => setDraft(e.target.value)}
+      onBlur={() => {
+        const n = parseInt(draft ?? '')
+        setDraft(null)
+        if (!isNaN(n)) onCommit(Math.min(max, Math.max(min, n)))
+      }}
+      onKeyDown={e => {
+        if (e.key === 'Enter') {
+          const n = parseInt(draft ?? '')
+          setDraft(null)
+          if (!isNaN(n)) onCommit(Math.min(max, Math.max(min, n)))
+          ;(e.target as HTMLInputElement).blur()
+        }
+      }}
+    />
   )
 }
 
@@ -41,12 +78,11 @@ function AbilityScores({ character, readonly }: Props) {
               {readonly ? (
                 <p className="stat-value text-base">{score}</p>
               ) : (
-                <input
-                  className="w-12 bg-transparent text-center font-mono text-base text-ash-200 border-b border-obsidian-600 focus:border-ember-500 outline-none"
-                  type="number"
+                <NumInput
                   value={score}
                   min={1} max={30}
-                  onChange={e => update(key, parseInt(e.target.value) || 10)}
+                  className="w-12 bg-transparent text-center font-mono text-base text-ash-200 border-b border-obsidian-600 focus:border-ember-500 outline-none"
+                  onCommit={n => update(key, n)}
                 />
               )}
             </div>
@@ -114,16 +150,11 @@ function SkillsPanel({ character, readonly }: Props) {
           const abilityKey = SKILL_ABILITY[key]
           const prof = character.skillProficiencies[key]
           const expert = character.skillExpertise[key]
-          const bonus = prof
-            ? expert
-              ? character.proficiencyBonus * 2
-              : character.proficiencyBonus
-            : 0
+          const bonus = prof ? (expert ? character.proficiencyBonus * 2 : character.proficiencyBonus) : 0
           const mod = abilityModifier(character.abilityScores[abilityKey]) + bonus
 
           return (
             <div key={key} className="flex items-center gap-1.5">
-              {/* Proficiency dot */}
               <button
                 onClick={() => toggleSkill(key, 'skillProficiencies')}
                 disabled={readonly}
@@ -131,7 +162,6 @@ function SkillsPanel({ character, readonly }: Props) {
                   prof ? 'bg-ember-500 border-ember-500' : 'border-ash-600 hover:border-ember-400'
                 } ${readonly ? 'cursor-default' : 'cursor-pointer'}`}
               />
-              {/* Expertise diamond */}
               <button
                 onClick={() => toggleSkill(key, 'skillExpertise')}
                 disabled={readonly}

@@ -11,6 +11,7 @@ import CharacterHeader from '../components/player/CharacterHeader'
 import CoreStatsTab from '../components/player/CoreStatsTab'
 import CombatTab from '../components/player/CombatTab'
 import SpellsTab from '../components/player/SpellsTab'
+import AttacksTab from '../components/player/AttacksTab'
 import FeaturesTab from '../components/player/FeaturesTab'
 import NotesTab from '../components/player/NotesTab'
 
@@ -44,7 +45,7 @@ function DMDashboard({ party }: { party: Party }) {
   const [encounters, setEncounters] = useState<Encounter[]>([])
   const [panel, setPanel] = useState<'overview' | 'initiative' | 'encounters'>('overview')
   const [sheetChar, setSheetChar] = useState<Character | null>(null)
-  const [sheetTab, setSheetTab] = useState<'core' | 'combat' | 'spells' | 'features' | 'notes'>('core')
+  const [sheetTab, setSheetTab] = useState<'core' | 'combat' | 'attacks' | 'spells' | 'features' | 'notes'>('core')
   const [dmMessage, setDmMessage] = useState(session?.dmMessage ?? '')
   const [messageVisible, setMessageVisible] = useState(session?.dmMessageVisible ?? false)
 
@@ -52,6 +53,21 @@ function DMDashboard({ party }: { party: Party }) {
     const unsub = subscribeEncounters(partyId, setEncounters)
     return unsub
   }, [partyId])
+
+  // Keep initiative tracker HP in sync with player character sheets
+  useEffect(() => {
+    if (!session || !session.initiative.length || !characters.length) return
+    const updated = session.initiative.map(entry => {
+      if (entry.type !== 'player' || !entry.characterId) return entry
+      const char = characters.find(c => c.id === entry.characterId)
+      if (!char) return entry
+      // Only update if HP actually changed to avoid infinite loops
+      if (char.hp.current === entry.hp.current && char.hp.max === entry.hp.max) return entry
+      return { ...entry, hp: { current: char.hp.current, max: char.hp.max } }
+    })
+    const changed = updated.some((e, i) => e.hp.current !== session.initiative[i].hp.current || e.hp.max !== session.initiative[i].hp.max)
+    if (changed) updateSession(partyId, { initiative: updated })
+  }, [characters])
 
   useEffect(() => {
     if (session) {
@@ -85,6 +101,7 @@ function DMDashboard({ party }: { party: Party }) {
   const sheetTabs = [
     { key: 'core', label: 'Stats' },
     { key: 'combat', label: 'Combat' },
+    { key: 'attacks', label: 'Attacks' },
     { key: 'spells', label: 'Spells' },
     { key: 'features', label: 'Features' },
     { key: 'notes', label: 'Notes' },
@@ -185,36 +202,49 @@ function DMDashboard({ party }: { party: Party }) {
 
       {/* Character sheet modal */}
       {sheetChar && (
-        <div className="fixed inset-0 z-50 bg-obsidian-950/90 backdrop-blur flex items-start justify-center overflow-y-auto py-8 px-4">
+        <div
+          className="fixed inset-0 z-50 bg-obsidian-950/90 backdrop-blur flex items-start justify-center overflow-y-auto py-8 px-4"
+          onClick={e => { if (e.target === e.currentTarget) setSheetChar(null) }}
+        >
           <div className="w-full max-w-3xl animate-slide-up">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-display text-lg text-ash-100">{sheetChar.name}'s Sheet</h2>
+              {/* Use live data from characters array so modal stays in sync */}
+              <h2 className="font-display text-lg text-ash-100">
+                {(characters.find(c => c.id === sheetChar.id) ?? sheetChar).name}'s Sheet
+              </h2>
               <button className="btn-ghost text-xs" onClick={() => setSheetChar(null)}>✕ Close</button>
             </div>
 
             <div className="space-y-4">
-              <CharacterHeader character={sheetChar} readonly />
-
-              <div className="card">
-                <div className="flex border-b border-obsidian-700 overflow-x-auto">
-                  {sheetTabs.map(t => (
-                    <button
-                      key={t.key}
-                      className={`tab whitespace-nowrap ${sheetTab === t.key ? 'tab-active' : ''}`}
-                      onClick={() => setSheetTab(t.key)}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="p-4">
-                  {sheetTab === 'core'     && <CoreStatsTab character={sheetChar} readonly />}
-                  {sheetTab === 'combat'   && <CombatTab character={sheetChar} readonly />}
-                  {sheetTab === 'spells'   && <SpellsTab character={sheetChar} readonly />}
-                  {sheetTab === 'features' && <FeaturesTab character={sheetChar} readonly />}
-                  {sheetTab === 'notes'    && <NotesTab character={sheetChar} readonly />}
-                </div>
-              </div>
+              {(() => {
+                const live = characters.find(c => c.id === sheetChar.id) ?? sheetChar
+                return (
+                  <>
+                    <CharacterHeader character={live} readonly />
+                    <div className="card">
+                      <div className="flex border-b border-obsidian-700 overflow-x-auto">
+                        {sheetTabs.map(t => (
+                          <button
+                            key={t.key}
+                            className={`tab whitespace-nowrap ${sheetTab === t.key ? 'tab-active' : ''}`}
+                            onClick={() => setSheetTab(t.key)}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="p-4">
+                        {sheetTab === 'core'     && <CoreStatsTab character={live} readonly />}
+                        {sheetTab === 'combat'   && <CombatTab character={live} readonly />}
+                        {sheetTab === 'attacks'  && <AttacksTab character={live} readonly />}
+                        {sheetTab === 'spells'   && <SpellsTab character={live} readonly />}
+                        {sheetTab === 'features' && <FeaturesTab character={live} readonly />}
+                        {sheetTab === 'notes'    && <NotesTab character={live} readonly />}
+                      </div>
+                    </div>
+                  </>
+                )
+              })()}
             </div>
           </div>
         </div>

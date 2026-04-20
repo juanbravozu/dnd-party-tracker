@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { PartyProvider, useParty } from '../hooks/useParty'
 import { getPartyByCode } from '../lib/db'
-import type { Party, Character, InitiativeEntry } from '../types'
+import type { Party, Character, InitiativeEntry, Condition } from '../types'
 import { CONDITION_LABELS } from '../types'
 import HpBar from '../components/shared/HpBar'
 
@@ -67,9 +67,18 @@ function GeneralDashboard({ party }: { party: Party }) {
         <div className={`${isInCombat ? 'w-1/2 border-r border-obsidian-800' : 'w-full'} p-6 overflow-y-auto transition-all duration-500`}>
           <p className="section-title">Party</p>
           <div className={`grid gap-3 ${isInCombat ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
-            {characters.map(char => (
-              <CharacterCard key={char.id} character={char} compact={isInCombat} />
-            ))}
+            {characters.map(char => {
+              // Pull conditions assigned by DM from the initiative entry for this character
+              const initiativeEntry = session?.initiative.find(e => e.characterId === char.id)
+              return (
+                <CharacterCard
+                  key={char.id}
+                  character={char}
+                  compact={isInCombat}
+                  conditions={initiativeEntry?.conditions ?? []}
+                />
+              )
+            })}
             {characters.length === 0 && (
               <p className="text-ash-600 text-sm col-span-full text-center py-8">
                 Waiting for players to create their characters…
@@ -102,7 +111,7 @@ function GeneralDashboard({ party }: { party: Party }) {
   )
 }
 
-function CharacterCard({ character, compact }: { character: Character; compact: boolean; key?: React.Key }) {
+function CharacterCard({ character, compact, conditions = [] }: { character: Character; compact: boolean; conditions?: Condition[]; key?: React.Key }) {
   const { hp } = character
   const pct = hp.max > 0 ? (hp.current / hp.max) * 100 : 0
   const isDead = hp.current === 0
@@ -142,6 +151,17 @@ function CharacterCard({ character, compact }: { character: Character; compact: 
       <div className="flex gap-3 text-xs text-ash-500">
         <span>AC <span className="text-ash-300 font-mono">{character.ac}</span></span>
       </div>
+
+      {/* Active conditions from DM */}
+      {conditions.length > 0 && (
+        <div className="flex flex-wrap gap-1 mt-2">
+          {conditions.map(c => (
+            <span key={c} className="text-[10px] px-1.5 py-0.5 rounded-full border border-crimson-700/60 text-crimson-400 font-display tracking-wide">
+              {CONDITION_LABELS[c]}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Death saves */}
       {isDead && (

@@ -18,6 +18,7 @@ export default function InitiativeTracker({ session, characters, encounters, par
   const [editingHp, setEditingHp] = useState<string | null>(null)
   const [hpDelta, setHpDelta] = useState('')
   const [hpMode, setHpMode] = useState<'damage' | 'heal'>('damage')
+  const [encounterMenuOpen, setEncounterMenuOpen] = useState(false)
 
   const list = session.initiative
 
@@ -147,20 +148,27 @@ export default function InitiativeTracker({ session, characters, encounters, par
 
         {/* Encounter loader */}
         {encounters.length > 0 && (
-          <div className="relative group pb-1">
-            <button className="btn-ghost text-xs">Load Encounter ▾</button>
-            <div className="absolute left-0 top-full z-50 bg-obsidian-800 border border-obsidian-600 rounded-lg p-1 shadow-xl min-w-[180px] hidden group-hover:block">
-              {encounters.map(enc => (
-                <button
-                  key={enc.id}
-                  className="w-full text-left text-xs px-3 py-2 hover:bg-obsidian-700 text-ash-300 rounded"
-                  onClick={() => loadEncounter(enc)}
-                >
-                  {enc.name}
-                  <span className="text-ash-600 ml-2">({enc.creatures.reduce((s, c) => s + c.quantity, 0)} creatures)</span>
-                </button>
-              ))}
-            </div>
+          <div className="relative">
+            <button
+              className="btn-ghost text-xs"
+              onClick={() => setEncounterMenuOpen(o => !o)}
+            >
+              Load Encounter ▾
+            </button>
+            {encounterMenuOpen && (
+              <div className="absolute left-0 top-full mt-1 z-50 bg-obsidian-800 border border-obsidian-600 rounded-lg p-1 shadow-xl min-w-[180px] animate-slide-up">
+                {encounters.map(enc => (
+                  <button
+                    key={enc.id}
+                    className="w-full text-left text-xs px-3 py-2 hover:bg-obsidian-700 text-ash-300 rounded"
+                    onClick={() => { loadEncounter(enc); setEncounterMenuOpen(false) }}
+                  >
+                    {enc.name}
+                    <span className="text-ash-600 ml-2">({enc.creatures.reduce((s, c) => s + c.quantity, 0)} creatures)</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -232,12 +240,26 @@ export default function InitiativeTracker({ session, characters, encounters, par
               >
                 <div className="p-2.5">
                   <div className="flex items-center gap-2">
-                    {/* Initiative badge */}
-                    <div className={`w-9 h-9 rounded flex items-center justify-center font-mono font-bold text-sm flex-shrink-0 ${
-                      isActive ? 'bg-ember-500 text-white' : 'bg-obsidian-700 text-ash-300'
-                    }`}>
-                      {entry.initiative}
-                    </div>
+                    {/* Initiative value — editable input that re-sorts on commit */}
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      className={`[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none w-9 h-9 rounded text-center font-mono font-bold text-sm flex-shrink-0 border-0 outline-none transition-colors ${
+                        isActive
+                          ? 'bg-ember-500 text-white'
+                          : 'bg-obsidian-700 text-ash-300 focus:bg-obsidian-600'
+                      }`}
+                      value={entry.initiative}
+                      onChange={e => {
+                        const n = parseInt(e.target.value)
+                        if (!isNaN(n)) updateEntry(entry.id, { initiative: n })
+                      }}
+                      onBlur={async () => {
+                        // Re-sort the list by initiative descending when focus leaves
+                        const sorted = [...list].sort((a, b) => b.initiative - a.initiative)
+                        await update({ initiative: sorted })
+                      }}
+                    />
 
                     {/* Name + type */}
                     <div className="flex-1 min-w-0">
