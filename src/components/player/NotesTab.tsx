@@ -1,89 +1,63 @@
-import { useState, useCallback } from 'react'
+import { useState } from 'react'
 import type { Character } from '../../types'
 import { updateCharacter } from '../../lib/db'
+import NotesList from '../notes/NotesList'
 
 interface Props { character: Character; readonly?: boolean }
 
 export default function NotesTab({ character, readonly = false }: Props) {
-  const [notesValue, setNotesValue] = useState(character.notes)
-  const [backstoryValue, setBackstoryValue] = useState(character.backstory)
-  const [saving, setSaving] = useState(false)
-
-  // Debounced save
-  const saveNotes = useCallback(async (notes: string, backstory: string) => {
-    setSaving(true)
-    await updateCharacter(character.id, { notes, backstory })
-    setSaving(false)
-  }, [character.id])
-
-  function handleNotes(v: string) {
-    setNotesValue(v)
-    saveNotes(v, backstoryValue)
-  }
+  const [backstory, setBackstory] = useState(character.backstory ?? '')
+  const [backstorySaving, setBackstorySaving] = useState(false)
+  const [backstoryTimer, setBackstoryTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
 
   function handleBackstory(v: string) {
-    setBackstoryValue(v)
-    saveNotes(notesValue, v)
+    setBackstory(v)
+    if (backstoryTimer) clearTimeout(backstoryTimer)
+    setBackstorySaving(true)
+    setBackstoryTimer(setTimeout(async () => {
+      await updateCharacter(character.id, { backstory: v })
+      setBackstorySaving(false)
+    }, 800))
   }
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <p className="section-title mb-0">Notes & Backstory</p>
-        {saving && <span className="text-ash-600 text-xs">Saving…</span>}
+    <div className="space-y-6 animate-fade-in">
+      {/* ── Private Notes ── */}
+      <div className="card-inner p-4">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <p className="section-title mb-0">Private Notes</p>
+            <p className="text-ash-600 text-xs mt-0.5">Only you can see these</p>
+          </div>
+        </div>
+        <NotesList
+          ownerId={character.userId}
+          ownerType="character"
+          partyId={character.partyId}
+          readonly={readonly}
+        />
       </div>
 
+      {/* ── Backstory ── */}
       <div className="card-inner p-4">
-        <label className="label">Session Notes</label>
-        <p className="text-ash-600 text-xs mb-2">Jot down important info from the current session</p>
+        <div className="flex items-center justify-between mb-1">
+          <label className="label mb-0">Backstory</label>
+          {backstorySaving && <span className="text-ash-600 text-xs">Saving…</span>}
+        </div>
+        <p className="text-ash-600 text-xs mb-3">Your character's history, personality, and bonds</p>
         {readonly ? (
-          <p className="text-ash-300 text-sm whitespace-pre-wrap min-h-[8rem]">{character.notes || '—'}</p>
+          <p className="text-ash-300 text-sm whitespace-pre-wrap min-h-[6rem]">
+            {character.backstory || '—'}
+          </p>
         ) : (
           <textarea
             className="input resize-none h-48 font-body text-sm leading-relaxed"
-            value={notesValue}
-            placeholder="NPCs met, quests taken, clues found…"
-            onChange={e => handleNotes(e.target.value)}
-          />
-        )}
-      </div>
-
-      <div className="card-inner p-4">
-        <label className="label">Backstory</label>
-        <p className="text-ash-600 text-xs mb-2">Your character's history and personality</p>
-        {readonly ? (
-          <p className="text-ash-300 text-sm whitespace-pre-wrap min-h-[8rem]">{character.backstory || '—'}</p>
-        ) : (
-          <textarea
-            className="input resize-none h-64 font-body text-sm leading-relaxed"
-            value={backstoryValue}
+            value={backstory}
             placeholder="Once upon a time, in a land far away…"
             onChange={e => handleBackstory(e.target.value)}
           />
         )}
       </div>
-
-      {!readonly && (
-        <div className="card-inner p-4">
-          <label className="label">Personality</label>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {[
-              { field: 'alignment' as keyof Character, label: 'Alignment', placeholder: 'Chaotic Good' },
-              { field: 'background' as keyof Character, label: 'Background', placeholder: 'Folk Hero' },
-            ].map(({ field, label, placeholder }) => (
-              <div key={field}>
-                <label className="label">{label}</label>
-                <input
-                  className="input"
-                  value={character[field] as string}
-                  placeholder={placeholder}
-                  onChange={e => updateCharacter(character.id, { [field]: e.target.value })}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

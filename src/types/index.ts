@@ -220,6 +220,23 @@ export interface Encounter {
   createdAt: number
 }
 
+// ─── Notes ───────────────────────────────────────────────────────────────────
+
+// ownerType 'character' = player note (scoped to their character)
+// ownerType 'dm'        = DM note (scoped to the party, only visible to DM)
+export interface NoteEntry {
+  id: string
+  ownerId: string       // characterId for players, userId for DM
+  ownerType: 'character' | 'dm'
+  partyId: string
+  title: string
+  content: string       // raw markdown
+  createdAt: number
+  updatedAt: number
+}
+
+export type NoteSort = 'createdAt' | 'updatedAt' | 'title'
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 export function abilityModifier(score: number): number {

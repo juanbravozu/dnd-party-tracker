@@ -3,7 +3,7 @@ import {
   query, where, onSnapshot, addDoc, serverTimestamp, Unsubscribe,
 } from 'firebase/firestore'
 import { db } from './firebase'
-import type { Party, Member, Character, Session, Encounter, InitiativeEntry } from '../types'
+import type { Party, Member, Character, Session, Encounter, InitiativeEntry, NoteEntry } from '../types'
 
 // ─── Party ───────────────────────────────────────────────────────────────────
 
@@ -116,5 +116,31 @@ export function subscribeEncounters(partyId: string, cb: (encounters: Encounter[
   const q = query(collection(db, 'encounters'), where('partyId', '==', partyId))
   return onSnapshot(q, snap => {
     cb(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Encounter))
+  })
+}
+
+// ─── Notes ───────────────────────────────────────────────────────────────────
+
+export async function createNote(note: Omit<NoteEntry, 'id'>): Promise<string> {
+  const ref = await addDoc(collection(db, 'notes'), note)
+  return ref.id
+}
+
+export async function updateNote(id: string, data: Partial<NoteEntry>): Promise<void> {
+  await updateDoc(doc(db, 'notes', id), { ...data, updatedAt: Date.now() })
+}
+
+export async function deleteNote(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'notes', id))
+}
+
+// Subscribe to all notes for a given owner (characterId or userId+partyId for DM)
+export function subscribeNotes(
+  ownerId: string,
+  cb: (notes: NoteEntry[]) => void
+): Unsubscribe {
+  const q = query(collection(db, 'notes'), where('ownerId', '==', ownerId))
+  return onSnapshot(q, snap => {
+    cb(snap.docs.map(d => ({ id: d.id, ...d.data() }) as NoteEntry))
   })
 }

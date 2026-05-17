@@ -14,6 +14,7 @@ import SpellsTab from '../components/player/SpellsTab'
 import AttacksTab from '../components/player/AttacksTab'
 import FeaturesTab from '../components/player/FeaturesTab'
 import NotesTab from '../components/player/NotesTab'
+import NotesList from '../components/notes/NotesList'
 
 export default function DMView() {
   const { code } = useParams<{ code: string }>()
@@ -35,15 +36,15 @@ export default function DMView() {
 
   return (
     <PartyProvider partyId={party.id}>
-      <DMDashboard party={party} />
+      <DMDashboard party={party} userId={user.uid} />
     </PartyProvider>
   )
 }
 
-function DMDashboard({ party }: { party: Party }) {
+function DMDashboard({ party, userId }: { party: Party; userId: string }) {
   const { session, characters, partyId } = useParty()
   const [encounters, setEncounters] = useState<Encounter[]>([])
-  const [panel, setPanel] = useState<'overview' | 'initiative' | 'encounters'>('overview')
+  const [panel, setPanel] = useState<'overview' | 'initiative' | 'encounters' | 'notes'>('overview')
   const [sheetChar, setSheetChar] = useState<Character | null>(null)
   const [sheetTab, setSheetTab] = useState<'core' | 'combat' | 'attacks' | 'spells' | 'features' | 'notes'>('core')
   const [dmMessage, setDmMessage] = useState(session?.dmMessage ?? '')
@@ -96,6 +97,7 @@ function DMDashboard({ party }: { party: Party }) {
     { key: 'overview', label: 'Party' },
     { key: 'initiative', label: 'Initiative' },
     { key: 'encounters', label: 'Encounters' },
+    { key: 'notes', label: 'My Notes' },
   ] as const
 
   const sheetTabs = [
@@ -195,6 +197,19 @@ function DMDashboard({ party }: { party: Party }) {
             )}
             {panel === 'encounters' && (
               <EncounterManager encounters={encounters} partyId={partyId} />
+            )}
+            {panel === 'notes' && (
+              <div>
+                <div className="mb-4">
+                  <p className="section-title mb-0">My Notes</p>
+                  <p className="text-ash-600 text-xs mt-0.5">Private — only you can see these</p>
+                </div>
+                <NotesList
+                  ownerId={userId}
+                  ownerType="dm"
+                  partyId={partyId}
+                />
+              </div>
             )}
           </div>
         </div>
