@@ -130,6 +130,12 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
               {session?.combatMode ? '⚔ Combat Mode ON' : '⚔ Combat Mode'}
             </button>
             <a
+              href={`/party/${party.code}/map`}
+              className="btn-ghost text-xs"
+            >
+              🗺 Map
+            </a>
+            <a
               href={`/party/${party.code}/general`}
               target="_blank" rel="noreferrer"
               className="btn-ghost text-xs"

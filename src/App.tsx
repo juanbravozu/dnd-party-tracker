@@ -5,7 +5,8 @@ import JoinView from './views/JoinView'
 import PlayerView from './views/PlayerView'
 import DMView from './views/DMView'
 import GeneralView from './views/GeneralView'
- 
+import MapView from './views/MapView'
+
 export default function App() {
   return (
     <AuthProvider>
@@ -17,10 +18,10 @@ export default function App() {
           <Route path="/party/:code/player" element={<PlayerView />} />
           <Route path="/party/:code/dm" element={<DMView />} />
           <Route path="/party/:code/general" element={<GeneralView />} />
+          <Route path="/party/:code/map" element={<MapView />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
   )
 }
- 

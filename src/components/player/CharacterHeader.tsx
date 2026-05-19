@@ -130,7 +130,21 @@ export default function CharacterHeader({ character, readonly = false }: Props) 
                   <select
                     className="input"
                     value={entry.class}
-                    onChange={e => { if (idx === 0 && classes.length === 0) ensureClasses(); updateClass(idx, { class: e.target.value }) }}
+                    onChange={e => {
+                      const value = e.target.value
+                      if (classes.length === 0) {
+                        // First class selection — create the entry atomically in one write
+                        const newEntry: ClassEntry = {
+                          class: value,
+                          subclass: '',
+                          level: 1,
+                          hitDie: HIT_DICE[value] || 'd8',
+                        }
+                        updateClasses([newEntry])
+                      } else {
+                        updateClass(idx, { class: value })
+                      }
+                    }}
                   >
                     <option value="">Select…</option>
                     {CLASSES.map(c => <option key={c} value={c}>{c}</option>)}

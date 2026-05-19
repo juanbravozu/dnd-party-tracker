@@ -81,6 +81,8 @@ export async function getOrCreateSession(partyId: string): Promise<Session> {
     partyId, active: true, combatMode: false,
     currentTurn: 0, round: 1, initiative: [],
     dmMessage: '', dmMessageVisible: false,
+    maps: [], activeMapId: '', strokes: [],
+    ping: null,
     updatedAt: Date.now(),
   }
   await setDoc(ref, session)

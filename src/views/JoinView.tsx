@@ -40,6 +40,12 @@ export default function JoinView() {
         joinedAt: Date.now(),
       })
 
+      // Persist role and uid so General/Map views can link back correctly
+      sessionStorage.setItem(`role_${party.code}`, role)
+      sessionStorage.setItem(`uid_${party.code}`, user.uid)
+      localStorage.setItem(`role_${party.code}`, role)
+      if (role === 'player') localStorage.setItem(`uid_${party.code}`, user.uid)
+
       const path = role === 'dm'
         ? `/party/${party.code}/dm`
         : `/party/${party.code}/player/${user.uid}`

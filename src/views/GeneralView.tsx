@@ -36,20 +36,46 @@ function GeneralDashboard({ party }: { party: Party }) {
   const visibleInitiative = session?.initiative.filter(e => e.visible) ?? []
   const isInCombat = session?.combatMode && visibleInitiative.length > 0
 
+  // Read from localStorage so the link survives new tabs and fresh sessions
+  const role = localStorage.getItem(`role_${party.code}`)
+  const uid = localStorage.getItem(`uid_${party.code}`)
+
+  const backLink = role === 'dm'
+    ? { href: `/party/${party.code}/dm`, label: '← DM View' }
+    : uid
+      ? { href: `/party/${party.code}/player/${uid}`, label: '← My Character' }
+      : null
+
   return (
     <div className="min-h-screen bg-obsidian-950 flex flex-col">
       {/* Header */}
       <div className="border-b border-obsidian-800 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
+          {backLink && (
+            <>
+              <a href={backLink.href} className="text-ash-500 hover:text-ash-300 text-sm transition-colors font-display tracking-wide">
+                {backLink.label}
+              </a>
+              <span className="text-obsidian-600">|</span>
+            </>
+          )}
           <h1 className="font-display text-lg text-ash-200">{party.name}</h1>
           <span className="font-mono text-xs text-ash-600 bg-obsidian-800 px-2 py-0.5 rounded">{party.code}</span>
         </div>
-        {isInCombat && (
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-crimson-500 animate-pulse" />
-            <span className="text-crimson-400 font-display text-xs tracking-widest">COMBAT — ROUND {session!.round}</span>
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {isInCombat && (
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-crimson-500 animate-pulse" />
+              <span className="text-crimson-400 font-display text-xs tracking-widest">COMBAT — ROUND {session!.round}</span>
+            </div>
+          )}
+          <a
+            href={`/party/${party.code}/map`}
+            className="btn-ghost text-xs"
+          >
+            🗺 Map
+          </a>
+        </div>
       </div>
 
       {/* DM Message banner */}

@@ -186,16 +186,59 @@ export interface InitiativeEntry {
   deathSaves: { successes: number; failures: number }
 }
 
+// ─── Map ─────────────────────────────────────────────────────────────────────
+
+export type DrawTool = 'pointer' | 'pen' | 'line' | 'rect' | 'circle' | 'eraser'
+
+export const PALETTE: { name: string; color: string }[] = [
+  { name: 'White',  color: '#f1f0ee' },
+  { name: 'Red',    color: '#ef4444' },
+  { name: 'Orange', color: '#f97316' },
+  { name: 'Yellow', color: '#eab308' },
+  { name: 'Cyan',   color: '#22d3ee' },
+  { name: 'Black',  color: '#0a0a0f' },
+]
+
+// All coordinates are 0–1 fractions of canvas dimensions
+export interface StrokePoint { x: number; y: number }
+
+export interface MapStroke {
+  id: string
+  tool: 'pen' | 'line' | 'rect' | 'circle'
+  points: StrokePoint[]   // pen: all points; shapes: [start, end]
+  color: string
+  width: number           // 2 | 5 | 10
+}
+
+export interface MapPing {
+  x: number
+  y: number
+  id: string      // unique per ping so players can animate each one
+  sentAt: number  // timestamp — clients auto-clear after ~3s
+}
+
+export interface MapImage {
+  id: string
+  name: string
+  url: string             // Firebase Storage download URL
+  uploadedAt: number
+}
+
 export interface Session {
   id: string
   partyId: string
   active: boolean
   combatMode: boolean
-  currentTurn: number    // index into initiative array
+  currentTurn: number
   round: number
   initiative: InitiativeEntry[]
   dmMessage: string
   dmMessageVisible: boolean
+  // Map state
+  maps: MapImage[]
+  activeMapId: string
+  strokes: MapStroke[]
+  ping: MapPing | null    // null = no active ping
   updatedAt: number
 }
 
