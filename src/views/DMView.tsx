@@ -14,13 +14,19 @@ import SpellsTab from '../components/player/SpellsTab'
 import AttacksTab from '../components/player/AttacksTab'
 import FeaturesTab from '../components/player/FeaturesTab'
 import NotesTab from '../components/player/NotesTab'
+import AccountMenu from '../components/shared/AccountMenu'
 import NotesList from '../components/notes/NotesList'
 
 export default function DMView() {
   const { code } = useParams<{ code: string }>()
-  const { user, loading } = useAuth()
+  const { user, loading, isAnonymous } = useAuth()
   const [party, setParty] = useState<Party | null>(null)
   const [fetching, setFetching] = useState(true)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!loading && isAnonymous) navigate('/', { replace: true })
+  }, [isAnonymous, loading])
 
   useEffect(() => {
     if (!code) return
@@ -129,22 +135,12 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
             >
               {session?.combatMode ? '⚔ Combat Mode ON' : '⚔ Combat Mode'}
             </button>
-            <a
-              href={`/party/${party.code}/map`}
-              className="btn-ghost text-xs"
-            >
-              🗺 Map
-            </a>
-            <a
-              href={`/party/${party.code}/general`}
-              target="_blank" rel="noreferrer"
-              className="btn-ghost text-xs"
-            >
+            <a href={`/party/${party.code}/map`} className="btn-ghost text-xs">🗺 Map</a>
+            <a href={`/party/${party.code}/general`} target="_blank" rel="noreferrer" className="btn-ghost text-xs">
               General View ↗
             </a>
-            <span className="font-mono text-xs text-ash-600 bg-obsidian-800 px-2 py-1 rounded">
-              {party.code}
-            </span>
+            <span className="font-mono text-xs text-ash-600 bg-obsidian-800 px-2 py-1 rounded">{party.code}</span>
+            <AccountMenu />
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { getPartyByCode, joinParty } from '../lib/db'
+import { getPartyByCode, joinParty, getMemberRecord, writeMembership } from '../lib/db'
 import { useAuth } from '../hooks/useAuth'
 import type { Party } from '../types'
 import bcrypt from 'bcryptjs'
@@ -23,6 +23,26 @@ export default function JoinView() {
     getPartyByCode(code).then(p => { setParty(p); setFetching(false) })
   }, [code])
 
+  // If user already has a membership for this party, redirect them directly
+  useEffect(() => {
+    if (!user || !party || user.isAnonymous) return
+    getMemberRecord(party.id, user.uid).then(member => {
+      if (!member) return
+      persistSession(party.code, member.role, user.uid)
+      const path = member.role === 'dm'
+        ? `/party/${party.code}/dm`
+        : `/party/${party.code}/player/${user.uid}`
+      navigate(path, { replace: true })
+    })
+  }, [user, party])
+
+  function persistSession(code: string, role: string, uid: string) {
+    sessionStorage.setItem(`role_${code}`, role)
+    sessionStorage.setItem(`uid_${code}`, uid)
+    localStorage.setItem(`role_${code}`, role)
+    if (role === 'player') localStorage.setItem(`uid_${code}`, uid)
+  }
+
   async function handleJoin() {
     if (!user || !party || !displayName.trim()) return
     setBusy(true); setError('')
@@ -33,18 +53,17 @@ export default function JoinView() {
         if (!valid) { setError('Incorrect DM password.'); setBusy(false); return }
       }
 
-      await joinParty(party.id, {
+      const member = {
         userId: user.uid,
         role,
         displayName: displayName.trim(),
         joinedAt: Date.now(),
-      })
+      }
 
-      // Persist role and uid so General/Map views can link back correctly
-      sessionStorage.setItem(`role_${party.code}`, role)
-      sessionStorage.setItem(`uid_${party.code}`, user.uid)
-      localStorage.setItem(`role_${party.code}`, role)
-      if (role === 'player') localStorage.setItem(`uid_${party.code}`, user.uid)
+      await joinParty(party.id, member)
+      await writeMembership(party.id, member)
+
+      persistSession(party.code, role, user.uid)
 
       const path = role === 'dm'
         ? `/party/${party.code}/dm`
@@ -92,20 +111,8 @@ export default function JoinView() {
           <div>
             <label className="label">I am joining as…</label>
             <div className="grid grid-cols-2 gap-3">
-              <RoleCard
-                active={role === 'player'}
-                onClick={() => { setRole('player'); setError('') }}
-                icon="⚔️"
-                title="Player"
-                desc="Manage my character"
-              />
-              <RoleCard
-                active={role === 'dm'}
-                onClick={() => { setRole('dm'); setError('') }}
-                icon="📖"
-                title="Dungeon Master"
-                desc="Run the session"
-              />
+              <RoleCard active={role === 'player'} onClick={() => { setRole('player'); setError('') }} icon="⚔️" title="Player" desc="Manage my character" />
+              <RoleCard active={role === 'dm'} onClick={() => { setRole('dm'); setError('') }} icon="📖" title="Dungeon Master" desc="Run the session" />
             </div>
           </div>
 
@@ -128,8 +135,7 @@ export default function JoinView() {
 
           {role === 'player' && (
             <p className="text-center text-ash-600 text-xs">
-              The General View is at{' '}
-              <span className="font-mono text-ash-400">/party/{party.code}/general</span>
+              The General View is at <span className="font-mono text-ash-400">/party/{party.code}/general</span>
             </p>
           )}
         </div>
@@ -145,9 +151,7 @@ function RoleCard({ active, onClick, icon, title, desc }: {
     <button
       onClick={onClick}
       className={`p-4 rounded-lg border text-left transition-all duration-150 ${
-        active
-          ? 'bg-obsidian-700 border-ember-500 ember-glow'
-          : 'bg-obsidian-900 border-obsidian-600 hover:border-obsidian-500'
+        active ? 'bg-obsidian-700 border-ember-500 ember-glow' : 'bg-obsidian-900 border-obsidian-600 hover:border-obsidian-500'
       }`}
     >
       <span className="text-2xl block mb-1">{icon}</span>

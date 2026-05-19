@@ -32,6 +32,57 @@ export async function joinParty(partyId: string, member: Member): Promise<void> 
   await setDoc(doc(db, 'parties', partyId, 'members', member.userId), member)
 }
 
+export async function getMemberRecord(partyId: string, userId: string): Promise<Member | null> {
+  const snap = await getDoc(doc(db, 'parties', partyId, 'members', userId))
+  return snap.exists() ? snap.data() as Member : null
+}
+
+// Fetch all parties a user is a member of, with their member record and party info
+export async function getPartiesForUser(userId: string): Promise<{
+  party: Party; member: Member; characterName?: string
+}[]> {
+  // Firestore doesn't support cross-collection group queries on subcollections
+  // without a collection group index, so we query a denormalized memberships collection
+  const q = query(collection(db, 'memberships'), where('userId', '==', userId))
+  const snap = await getDocs(q)
+  if (snap.empty) return []
+
+  const results = await Promise.all(
+    snap.docs.map(async d => {
+      const { partyId, role, displayName, joinedAt } = d.data()
+      const party = await getParty(partyId)
+      if (!party) return null
+
+      // Fetch character name if player
+      let characterName: string | undefined
+      if (role === 'player') {
+        const cq = query(
+          collection(db, 'characters'),
+          where('partyId', '==', partyId),
+          where('userId', '==', userId)
+        )
+        const csnap = await getDocs(cq)
+        if (!csnap.empty) characterName = csnap.docs[0].data().name || 'Unnamed'
+      }
+
+      return {
+        party,
+        member: { userId, role, displayName, joinedAt } as Member,
+        characterName,
+      }
+    })
+  )
+  return results.filter(Boolean) as { party: Party; member: Member; characterName?: string }[]
+}
+
+// Write a denormalized membership record for cross-user queries
+export async function writeMembership(partyId: string, member: Member): Promise<void> {
+  await setDoc(
+    doc(db, 'memberships', `${member.userId}_${partyId}`),
+    { userId: member.userId, partyId, role: member.role, displayName: member.displayName, joinedAt: member.joinedAt }
+  )
+}
+
 export function subscribeMembers(partyId: string, cb: (members: Member[]) => void): Unsubscribe {
   return onSnapshot(collection(db, 'parties', partyId, 'members'), snap => {
     cb(snap.docs.map(d => d.data() as Member))

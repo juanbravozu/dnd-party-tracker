@@ -13,14 +13,19 @@ import CombatTab from '../components/player/CombatTab'
 import SpellsTab from '../components/player/SpellsTab'
 import AttacksTab from '../components/player/AttacksTab'
 import FeaturesTab from '../components/player/FeaturesTab'
+import AccountMenu from '../components/shared/AccountMenu'
 import NotesTab from '../components/player/NotesTab'
 
 export default function PlayerView() {
   const { code, userId: userIdParam } = useParams<{ code: string; userId: string }>()
-  const { user, loading } = useAuth()
+  const { user, loading, isAnonymous } = useAuth()
   const [party, setParty] = useState<Party | null>(null)
   const [fetching, setFetching] = useState(true)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!loading && isAnonymous) navigate('/', { replace: true })
+  }, [isAnonymous, loading])
 
   useEffect(() => {
     if (!code) return
@@ -110,6 +115,7 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
             <a href={`/party/${party.code}/general`} target="_blank" rel="noreferrer" className="btn-ghost text-xs">
               General View ↗
             </a>
+            <AccountMenu />
           </div>
         </div>
       </div>
