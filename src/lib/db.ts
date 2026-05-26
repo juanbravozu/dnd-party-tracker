@@ -3,7 +3,7 @@ import {
   query, where, onSnapshot, addDoc, serverTimestamp, Unsubscribe,
 } from 'firebase/firestore'
 import { db } from './firebase'
-import type { Party, Member, Character, Session, Encounter, InitiativeEntry, NoteEntry } from '../types'
+import type { Party, Member, Character, Session, Encounter, InitiativeEntry, NoteEntry, DmTokenImage } from '../types'
 
 // ─── Party ───────────────────────────────────────────────────────────────────
 
@@ -133,7 +133,7 @@ export async function getOrCreateSession(partyId: string): Promise<Session> {
     currentTurn: 0, round: 1, initiative: [],
     dmMessage: '', dmMessageVisible: false,
     maps: [], activeMapId: '', strokes: [],
-    ping: null,
+    ping: null, tokens: [],
     updatedAt: Date.now(),
   }
   await setDoc(ref, session)
@@ -186,6 +186,26 @@ export async function updateNote(id: string, data: Partial<NoteEntry>): Promise<
 export async function deleteNote(id: string): Promise<void> {
   await deleteDoc(doc(db, 'notes', id))
 }
+
+// ─── DM Token Image Pool ──────────────────────────────────────────────────────
+
+export function subscribeDmTokenImages(partyId: string, cb: (images: DmTokenImage[]) => void): Unsubscribe {
+  const q = query(collection(db, 'tokenImages'), where('partyId', '==', partyId))
+  return onSnapshot(q, snap => {
+    cb(snap.docs.map(d => ({ id: d.id, ...d.data() }) as DmTokenImage))
+  })
+}
+
+export async function addDmTokenImage(image: Omit<DmTokenImage, 'id'>): Promise<string> {
+  const ref = await addDoc(collection(db, 'tokenImages'), image)
+  return ref.id
+}
+
+export async function deleteDmTokenImage(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'tokenImages', id))
+}
+
+// ─── Notes ───────────────────────────────────────────────────────────────────
 
 // Subscribe to all notes for a given owner (characterId or userId+partyId for DM)
 export function subscribeNotes(

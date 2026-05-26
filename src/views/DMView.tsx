@@ -61,20 +61,22 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
     return unsub
   }, [partyId])
 
-  // Keep initiative tracker HP in sync with player character sheets
+  // Keep initiative tracker HP in sync with player character sheets.
+  // session is included in deps so the closure always reads the latest initiative array,
+  // preventing creature HP from being overwritten with stale data when characters update.
+  // The `changed` guard prevents infinite loops (write → session update → effect → no change → done).
   useEffect(() => {
     if (!session || !session.initiative.length || !characters.length) return
     const updated = session.initiative.map(entry => {
       if (entry.type !== 'player' || !entry.characterId) return entry
       const char = characters.find(c => c.id === entry.characterId)
       if (!char) return entry
-      // Only update if HP actually changed to avoid infinite loops
       if (char.hp.current === entry.hp.current && char.hp.max === entry.hp.max) return entry
       return { ...entry, hp: { current: char.hp.current, max: char.hp.max } }
     })
-    const changed = updated.some((e, i) => e.hp.current !== session.initiative[i].hp.current || e.hp.max !== session.initiative[i].hp.max)
+    const changed = updated.some((e, i) => e !== session.initiative[i])
     if (changed) updateSession(partyId, { initiative: updated })
-  }, [characters])
+  }, [characters, session, partyId])
 
   useEffect(() => {
     if (session) {

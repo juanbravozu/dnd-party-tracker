@@ -1,29 +1,41 @@
 import { useRef, useEffect, useCallback, useState } from 'react'
-import type { MapStroke, MapPing, MapImage, DrawTool, StrokePoint } from '../../types'
+import type { MapStroke, MapPing, MapImage, DrawTool, StrokePoint, MapToken } from '../../types'
 
 interface Props {
   activeMap: MapImage | null
   strokes: MapStroke[]
   ping: MapPing | null
+  tokens?: MapToken[]
+  currentUserId?: string
   isDM?: boolean
   activeTool?: DrawTool
   activeColor?: string
   activeWidth?: number
+  activeInitiativeEntryId?: string | null
+  selectedTokenId?: string | null
+  playerMoveMode?: boolean
+  pendingTokenPlacement?: boolean
   onStrokeComplete?: (stroke: MapStroke) => void
   onEraseStroke?: (id: string) => void
   onPing?: (x: number, y: number) => void
+  onTokenMove?: (tokenId: string, x: number, y: number) => void
+  onTokenSelect?: (token: MapToken | null) => void
+  onTokenPlace?: (x: number, y: number) => void
 }
 
 function genId() { return Math.random().toString(36).slice(2, 9) }
 
-// Ping animation state — purely local, drives canvas animation
 interface LivePing { x: number; y: number; startedAt: number; id: string }
+interface PanStart { mouseX: number; mouseY: number; tx: number; ty: number }
 
 export default function MapCanvas({
   activeMap, strokes, ping,
-  isDM = false, activeTool = 'pen',
-  activeColor = '#f1f0ee', activeWidth = 3,
+  tokens = [], currentUserId, isDM = false,
+  activeTool = 'hand', activeColor = '#f1f0ee', activeWidth = 2,
+  activeInitiativeEntryId = null, selectedTokenId = null,
+  playerMoveMode = false, pendingTokenPlacement = false,
   onStrokeComplete, onEraseStroke, onPing,
+  onTokenMove, onTokenSelect, onTokenPlace,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -31,15 +43,32 @@ export default function MapCanvas({
   const imgLoadedRef = useRef(false)
   const [canvasSize, setCanvasSize] = useState({ w: 800, h: 600 })
 
+  // View transform — local only, not synced to Firestore
+  const viewRef = useRef({ scale: 1, tx: 0, ty: 0 })
+
   // Drawing state
   const drawingRef = useRef(false)
   const currentStrokeRef = useRef<StrokePoint[]>([])
   const startPointRef = useRef<StrokePoint | null>(null)
 
-  // Ping animation — driven by requestAnimationFrame
+  // Pan state
+  const panStartRef = useRef<PanStart | null>(null)
+  const [isPanning, setIsPanning] = useState(false)
+
+  // Token drag state
+  const draggingTokenRef = useRef<{ tokenId: string; currentX: number; currentY: number } | null>(null)
+
+  // Token image cache
+  const tokenImageCacheRef = useRef<Map<string, HTMLImageElement | 'loading' | 'error'>>(new Map())
+
+  // Ping animation
   const livePingRef = useRef<LivePing | null>(null)
   const rafRef = useRef<number | null>(null)
-  const PING_DURATION = 2200 // ms
+  const PING_DURATION = 2200
+
+  // Token pulse animation (active initiative turn)
+  const tokenPulseRafRef = useRef<number | null>(null)
+  const tokenPulseProgressRef = useRef(0)
 
   // ── Resize observer ──────────────────────────────────────────────────────
   useEffect(() => {
@@ -53,7 +82,7 @@ export default function MapCanvas({
     return () => ro.disconnect()
   }, [])
 
-  // ── Load image ───────────────────────────────────────────────────────────
+  // ── Load map image ───────────────────────────────────────────────────────
   useEffect(() => {
     imgLoadedRef.current = false
     imgRef.current = null
@@ -68,10 +97,23 @@ export default function MapCanvas({
     img.src = activeMap.url
   }, [activeMap?.url])
 
-  // ── Incoming ping from Firestore ─────────────────────────────────────────
+  // ── Token image cache loader ─────────────────────────────────────────────
+  useEffect(() => {
+    tokens.forEach(token => {
+      if (!token.imageUrl) return
+      if (tokenImageCacheRef.current.has(token.imageUrl)) return
+      tokenImageCacheRef.current.set(token.imageUrl, 'loading')
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.onload = () => { tokenImageCacheRef.current.set(token.imageUrl!, img); redrawRef.current() }
+      img.onerror = () => { tokenImageCacheRef.current.set(token.imageUrl!, 'error') }
+      img.src = token.imageUrl
+    })
+  }, [tokens])
+
+  // ── Ping animation ───────────────────────────────────────────────────────
   useEffect(() => {
     if (!ping) return
-    // Only animate if ping is recent (within PING_DURATION)
     if (Date.now() - ping.sentAt > PING_DURATION) return
     livePingRef.current = { x: ping.x, y: ping.y, startedAt: ping.sentAt, id: ping.id }
     startPingAnimation()
@@ -80,14 +122,14 @@ export default function MapCanvas({
   function startPingAnimation() {
     if (rafRef.current) cancelAnimationFrame(rafRef.current)
     function frame() {
-      redraw()
+      redrawRef.current()
       const lp = livePingRef.current
       if (lp && Date.now() - lp.startedAt < PING_DURATION) {
         rafRef.current = requestAnimationFrame(frame)
       } else {
         livePingRef.current = null
         rafRef.current = null
-        redraw()
+        redrawRef.current()
       }
     }
     rafRef.current = requestAnimationFrame(frame)
@@ -95,24 +137,57 @@ export default function MapCanvas({
 
   useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current) }, [])
 
+  // ── Token pulse animation (active turn) ──────────────────────────────────
+  const hasActiveTurnToken = tokens.some(
+    t => activeInitiativeEntryId && t.initiativeEntryId === activeInitiativeEntryId
+  )
+
+  useEffect(() => {
+    if (!hasActiveTurnToken) {
+      if (tokenPulseRafRef.current) { cancelAnimationFrame(tokenPulseRafRef.current); tokenPulseRafRef.current = null }
+      tokenPulseProgressRef.current = 0
+      redrawRef.current()
+      return
+    }
+    const startTime = Date.now()
+    const CYCLE = 1200
+    function frame() {
+      tokenPulseProgressRef.current = ((Date.now() - startTime) % CYCLE) / CYCLE
+      redrawRef.current()
+      tokenPulseRafRef.current = requestAnimationFrame(frame)
+    }
+    tokenPulseRafRef.current = requestAnimationFrame(frame)
+    return () => { if (tokenPulseRafRef.current) cancelAnimationFrame(tokenPulseRafRef.current) }
+  }, [hasActiveTurnToken, activeInitiativeEntryId])
+
   // ── Main redraw ──────────────────────────────────────────────────────────
+  // redrawRef keeps RAF loops and async callbacks (img.onload) always calling
+  // the latest redraw, which closes over the latest tokens/strokes/etc.
+  // Without this, the token pulse loop (which runs every ~16ms in combat mode)
+  // would redraw with stale tokens/strokes, visually reverting DM changes.
+  const redrawRef = useRef<(livePoints?: StrokePoint[]) => void>(() => {})
+
   const redraw = useCallback((livePoints?: StrokePoint[]) => {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-    const { w, h } = { w: canvas.width, h: canvas.height }
+    const w = canvas.width, h = canvas.height
+    const { scale, tx, ty } = viewRef.current
 
-    ctx.clearRect(0, 0, w, h)
+    // Fill screen background (outside content area when zoomed out)
+    ctx.fillStyle = '#0a0a0f'
+    ctx.fillRect(0, 0, w, h)
+
+    ctx.save()
+    ctx.setTransform(scale, 0, 0, scale, tx, ty)
 
     // Background image or placeholder grid
     if (imgRef.current && imgLoadedRef.current) {
       const img = imgRef.current
-      const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight)
-      const dw = img.naturalWidth * scale
-      const dh = img.naturalHeight * scale
-      const dx = (w - dw) / 2
-      const dy = (h - dh) / 2
+      const imgScale = Math.min(w / img.naturalWidth, h / img.naturalHeight)
+      const dw = img.naturalWidth * imgScale, dh = img.naturalHeight * imgScale
+      const dx = (w - dw) / 2, dy = (h - dh) / 2
       ctx.drawImage(img, dx, dy, dw, dh)
     } else {
       ctx.fillStyle = '#0f0f1a'
@@ -127,93 +202,173 @@ export default function MapCanvas({
     strokes.forEach(s => drawStroke(ctx, s, w, h))
 
     // Live in-progress stroke preview
-    if (livePoints && livePoints.length > 0 && activeTool !== 'eraser') {
+    if (livePoints && livePoints.length > 0 && activeTool !== 'eraser' && activeTool !== 'token') {
       drawStroke(ctx, {
         id: '__live__', tool: activeTool as MapStroke['tool'],
         points: livePoints, color: activeColor, width: activeWidth,
       }, w, h)
     }
 
+    // Tokens
+    tokens.forEach(token => {
+      let tx2 = token.x, ty2 = token.y
+      if (draggingTokenRef.current?.tokenId === token.id) {
+        tx2 = draggingTokenRef.current.currentX
+        ty2 = draggingTokenRef.current.currentY
+      }
+      const isActiveTurn = !!(activeInitiativeEntryId && token.initiativeEntryId === activeInitiativeEntryId)
+      const isSelected = selectedTokenId === token.id
+      drawToken(ctx, { ...token, x: tx2, y: ty2 }, w, h, isActiveTurn, isSelected, isDM, tokenImageCacheRef.current, tokenPulseProgressRef.current)
+    })
+
     // Ping animation
     const lp = livePingRef.current
     if (lp) {
       const elapsed = Date.now() - lp.startedAt
-      const progress = Math.min(1, elapsed / PING_DURATION)
-      drawPing(ctx, lp.x * w, lp.y * h, progress)
+      drawPing(ctx, lp.x * w, lp.y * h, Math.min(1, elapsed / PING_DURATION))
     }
-  }, [strokes, activeTool, activeColor, activeWidth])
-
-  useEffect(() => { redraw() }, [redraw, canvasSize])
-
-  // ── Ping renderer ────────────────────────────────────────────────────────
-  function drawPing(ctx: CanvasRenderingContext2D, px: number, py: number, progress: number) {
-    ctx.save()
-
-    // Three expanding rings with staggered timing
-    const rings = [
-      { delay: 0.0, maxR: 30 },
-      { delay: 0.2, maxR: 45 },
-      { delay: 0.4, maxR: 60 },
-    ]
-
-    rings.forEach(({ delay, maxR }) => {
-      const p = Math.max(0, Math.min(1, (progress - delay) / (1 - delay)))
-      if (p <= 0) return
-      const r = p * maxR
-      const alpha = (1 - p) * 0.8
-
-      ctx.beginPath()
-      ctx.arc(px, py, r, 0, Math.PI * 2)
-      ctx.strokeStyle = `rgba(249, 115, 22, ${alpha})`
-      ctx.lineWidth = 2.5
-      ctx.stroke()
-    })
-
-    // Solid center dot that fades out in the last 30%
-    const dotAlpha = progress < 0.7 ? 1 : 1 - (progress - 0.7) / 0.3
-    ctx.beginPath()
-    ctx.arc(px, py, 6, 0, Math.PI * 2)
-    ctx.fillStyle = `rgba(249, 115, 22, ${dotAlpha})`
-    ctx.fill()
-    ctx.beginPath()
-    ctx.arc(px, py, 6, 0, Math.PI * 2)
-    ctx.strokeStyle = `rgba(255,255,255,${dotAlpha * 0.6})`
-    ctx.lineWidth = 1.5
-    ctx.stroke()
 
     ctx.restore()
-  }
+  }, [strokes, activeTool, activeColor, activeWidth, tokens, selectedTokenId, isDM, activeInitiativeEntryId])
+
+  useEffect(() => { redrawRef.current = redraw }, [redraw])
+  useEffect(() => { redraw() }, [redraw, canvasSize])
+
+  // ── Wheel zoom ───────────────────────────────────────────────────────────
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const handler = (e: WheelEvent) => {
+      e.preventDefault()
+      const rect = canvas.getBoundingClientRect()
+      const cx = e.clientX - rect.left
+      const cy = e.clientY - rect.top
+      const { scale, tx, ty } = viewRef.current
+      const factor = e.deltaY < 0 ? 1.1 : 0.9
+      const newScale = Math.max(0.25, Math.min(8, scale * factor))
+      viewRef.current = {
+        scale: newScale,
+        tx: cx - (cx - tx) * newScale / scale,
+        ty: cy - (cy - ty) * newScale / scale,
+      }
+      redraw()
+    }
+    canvas.addEventListener('wheel', handler, { passive: false })
+    return () => canvas.removeEventListener('wheel', handler)
+  }, [redraw])
 
   // ── Pointer / input helpers ───────────────────────────────────────────────
+  function getClientXY(e: React.MouseEvent | React.TouchEvent): { clientX: number; clientY: number } {
+    if ('touches' in e) {
+      const t = e.touches[0] ?? e.changedTouches[0]
+      return { clientX: t.clientX, clientY: t.clientY }
+    }
+    return { clientX: e.clientX, clientY: e.clientY }
+  }
+
+  // Returns 0-1 normalized coords in content space (accounting for view transform)
   function getPos(e: React.MouseEvent | React.TouchEvent): StrokePoint {
     const canvas = canvasRef.current!
     const rect = canvas.getBoundingClientRect()
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY
+    const { clientX, clientY } = getClientXY(e)
+    const { scale, tx, ty } = viewRef.current
     return {
-      x: (clientX - rect.left) / rect.width,
-      y: (clientY - rect.top) / rect.height,
+      x: ((clientX - rect.left) - tx) / (scale * canvas.width),
+      y: ((clientY - rect.top) - ty) / (scale * canvas.height),
     }
   }
 
+  function startPan(e: React.MouseEvent | React.TouchEvent) {
+    const canvas = canvasRef.current!
+    const rect = canvas.getBoundingClientRect()
+    const { clientX, clientY } = getClientXY(e)
+    panStartRef.current = {
+      mouseX: clientX - rect.left,
+      mouseY: clientY - rect.top,
+      tx: viewRef.current.tx,
+      ty: viewRef.current.ty,
+    }
+    setIsPanning(true)
+  }
+
+  function findTokenAt(normX: number, normY: number): MapToken | null {
+    const canvas = canvasRef.current!
+    const w = canvas.width, h = canvas.height
+    for (let i = tokens.length - 1; i >= 0; i--) {
+      const t = tokens[i]
+      if (t.hidden && !isDM) continue
+      const r = t.size * Math.min(w, h)
+      const dx = (normX - t.x) * w
+      const dy = (normY - t.y) * h
+      if (Math.sqrt(dx * dx + dy * dy) < r) return t
+    }
+    return null
+  }
+
   function handleDown(e: React.MouseEvent | React.TouchEvent) {
-    if (!isDM) return
     e.preventDefault()
     const pos = getPos(e)
 
-    if (activeTool === 'pointer') {
-      onPing?.(pos.x, pos.y)
+    // ── Players: token move mode takes priority over pan ──
+    if (!isDM) {
+      if (playerMoveMode) {
+        const hit = findTokenAt(pos.x, pos.y)
+        if (hit && hit.ownerId === currentUserId) {
+          draggingTokenRef.current = { tokenId: hit.id, currentX: hit.x, currentY: hit.y }
+          onTokenSelect?.(hit)
+          return
+        }
+      }
+      // All other player interaction is pan
+      startPan(e)
       return
     }
 
+    // ── DM-only from here ──
+
+    // ── Pending token placement ──
+    if (pendingTokenPlacement) {
+      onTokenPlace?.(pos.x, pos.y)
+      return
+    }
+
+    // ── Hand tool: check token hit first so DM can select/move tokens, pan on miss ──
+    if (activeTool === 'hand') {
+      const hit = findTokenAt(pos.x, pos.y)
+      if (hit) {
+        draggingTokenRef.current = { tokenId: hit.id, currentX: hit.x, currentY: hit.y }
+        onTokenSelect?.(hit)
+        return
+      }
+      onTokenSelect?.(null)
+      startPan(e)
+      return
+    }
+
+    // ── Token tool ──
+    if (activeTool === 'token') {
+      const hit = findTokenAt(pos.x, pos.y)
+      if (hit) {
+        draggingTokenRef.current = { tokenId: hit.id, currentX: hit.x, currentY: hit.y }
+        onTokenSelect?.(hit)
+      } else {
+        onTokenSelect?.(null)
+      }
+      return
+    }
+
+    // ── Pointer (ping) ──
+    if (activeTool === 'pointer') { onPing?.(pos.x, pos.y); return }
+
+    // ── Eraser ──
     if (activeTool === 'eraser') {
       const canvas = canvasRef.current!
-      const px = pos.x * canvas.width
-      const py = pos.y * canvas.height
+      const w = canvas.width, h = canvas.height
+      const px = pos.x * w, py = pos.y * h
       const hit = strokes.find(s =>
         s.points.some(pt => {
-          const dx = pt.x * canvas.width - px
-          const dy = pt.y * canvas.height - py
+          const dx = pt.x * w - px
+          const dy = pt.y * h - py
           return Math.sqrt(dx * dx + dy * dy) < 20
         })
       )
@@ -221,16 +376,38 @@ export default function MapCanvas({
       return
     }
 
+    // ── Drawing tools (pen / line / rect / circle) ──
     drawingRef.current = true
     startPointRef.current = pos
     currentStrokeRef.current = [pos]
   }
 
   function handleMove(e: React.MouseEvent | React.TouchEvent) {
-    if (!isDM || !drawingRef.current) return
     e.preventDefault()
-    const pos = getPos(e)
 
+    // Pan
+    if (panStartRef.current) {
+      const canvas = canvasRef.current!
+      const rect = canvas.getBoundingClientRect()
+      const { clientX, clientY } = getClientXY(e)
+      viewRef.current.tx = panStartRef.current.tx + (clientX - rect.left - panStartRef.current.mouseX)
+      viewRef.current.ty = panStartRef.current.ty + (clientY - rect.top - panStartRef.current.mouseY)
+      redraw()
+      return
+    }
+
+    // Token drag
+    if (draggingTokenRef.current) {
+      const pos = getPos(e)
+      const clamped = { x: Math.max(0, Math.min(1, pos.x)), y: Math.max(0, Math.min(1, pos.y)) }
+      draggingTokenRef.current.currentX = clamped.x
+      draggingTokenRef.current.currentY = clamped.y
+      redraw()
+      return
+    }
+
+    if (!isDM || !drawingRef.current) return
+    const pos = getPos(e)
     if (activeTool === 'pen') {
       currentStrokeRef.current.push(pos)
       redraw(currentStrokeRef.current)
@@ -240,6 +417,22 @@ export default function MapCanvas({
   }
 
   function handleUp(e: React.MouseEvent | React.TouchEvent) {
+    // Pan end
+    if (panStartRef.current) {
+      panStartRef.current = null
+      setIsPanning(false)
+      return
+    }
+
+    // Token drag end
+    if (draggingTokenRef.current) {
+      const { tokenId, currentX, currentY } = draggingTokenRef.current
+      draggingTokenRef.current = null
+      onTokenMove?.(tokenId, currentX, currentY)
+      redraw()
+      return
+    }
+
     if (!isDM || !drawingRef.current) return
     drawingRef.current = false
     const pos = getPos(e)
@@ -261,22 +454,21 @@ export default function MapCanvas({
     startPointRef.current = null
   }
 
-  // Keyboard shortcut: Space to ping at canvas center (useful on touch devices)
-  useEffect(() => {
-    if (!isDM) return
-    function handleKey(e: KeyboardEvent) {
-      if (e.code === 'Space' && activeTool === 'pointer') {
-        e.preventDefault()
-        onPing?.(0.5, 0.5)
-      }
-    }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [isDM, activeTool, onPing])
+  function handleDoubleClick() {
+    viewRef.current = { scale: 1, tx: 0, ty: 0 }
+    redraw()
+  }
+
 
   const cursor =
+    isPanning ? 'cursor-grabbing' :
+    pendingTokenPlacement ? 'cursor-crosshair' :
+    activeTool === 'hand' ? 'cursor-grab' :
+    activeTool === 'token' ? 'cursor-pointer' :
+    playerMoveMode ? (draggingTokenRef.current ? 'cursor-grabbing' : 'cursor-grab') :
+    !isDM ? 'cursor-grab' :
     activeTool === 'pointer' ? 'cursor-crosshair' :
-    activeTool === 'eraser'  ? 'cursor-cell' :
+    activeTool === 'eraser' ? 'cursor-cell' :
     'cursor-crosshair'
 
   return (
@@ -289,11 +481,31 @@ export default function MapCanvas({
         onMouseDown={handleDown}
         onMouseMove={handleMove}
         onMouseUp={handleUp}
-        onMouseLeave={() => { if (drawingRef.current) handleUp({ clientX: 0, clientY: 0 } as any) }}
+        onDoubleClick={handleDoubleClick}
+        onMouseLeave={() => {
+          if (panStartRef.current) {
+            panStartRef.current = null
+            setIsPanning(false)
+            return
+          }
+          if (draggingTokenRef.current) {
+            const { tokenId, currentX, currentY } = draggingTokenRef.current
+            draggingTokenRef.current = null
+            onTokenMove?.(tokenId, currentX, currentY)
+            redraw()
+          } else if (drawingRef.current) {
+            handleUp({ clientX: 0, clientY: 0 } as any)
+          }
+        }}
         onTouchStart={handleDown}
         onTouchMove={handleMove}
         onTouchEnd={handleUp}
       />
+      {pendingTokenPlacement && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-obsidian-800/90 border border-ember-500/50 rounded-lg px-3 py-1.5 pointer-events-none">
+          <p className="text-ember-400 text-xs font-display tracking-wider">Click to place token</p>
+        </div>
+      )}
       {!activeMap && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="text-center">
@@ -304,6 +516,94 @@ export default function MapCanvas({
       )}
     </div>
   )
+}
+
+// ── Canvas drawing helpers ────────────────────────────────────────────────────
+
+function drawToken(
+  ctx: CanvasRenderingContext2D,
+  token: MapToken,
+  w: number, h: number,
+  isActiveTurn: boolean,
+  isSelected: boolean,
+  isDM: boolean,
+  imageCache: Map<string, HTMLImageElement | 'loading' | 'error'>,
+  pulseProgress: number,
+) {
+  if (token.hidden && !isDM) return
+
+  const px = token.x * w
+  const py = token.y * h
+  const r = token.size * Math.min(w, h)
+
+  ctx.save()
+  if (token.hidden) ctx.globalAlpha = 0.32
+
+  // Pulsing ring for active initiative turn
+  if (isActiveTurn) {
+    const pulse = 0.5 + 0.5 * Math.sin(pulseProgress * Math.PI * 2)
+    ctx.beginPath()
+    ctx.arc(px, py, r + 3 + pulse * 7, 0, Math.PI * 2)
+    ctx.strokeStyle = `rgba(249,115,22,${0.5 + 0.45 * pulse})`
+    ctx.lineWidth = 2.5
+    ctx.stroke()
+  }
+
+  // Selection ring (dashed white)
+  if (isSelected) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(px, py, r + 4, 0, Math.PI * 2)
+    ctx.strokeStyle = 'rgba(241,240,238,0.85)'
+    ctx.lineWidth = 2
+    ctx.setLineDash([5, 4])
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.restore()
+  }
+
+  // Clip to circle
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(px, py, r, 0, Math.PI * 2)
+  ctx.clip()
+
+  const cached = token.imageUrl ? imageCache.get(token.imageUrl) : null
+  if (cached instanceof HTMLImageElement) {
+    ctx.drawImage(cached, px - r, py - r, r * 2, r * 2)
+  } else {
+    ctx.fillStyle = token.defaultColor
+    ctx.fillRect(px - r, py - r, r * 2, r * 2)
+    const fs = Math.max(10, r * 0.9)
+    ctx.font = `bold ${fs}px sans-serif`
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText((token.label[0] ?? '?').toUpperCase(), px, py)
+  }
+
+  ctx.restore() // remove clip
+
+  // Token border
+  ctx.beginPath()
+  ctx.arc(px, py, r, 0, Math.PI * 2)
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)'
+  ctx.lineWidth = 1.5
+  ctx.stroke()
+
+  // Label below token
+  const lx = px, ly = py + r + 5
+  const fs = Math.max(9, Math.min(12, r * 0.5))
+  ctx.font = `${fs}px sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'top'
+  const tw = ctx.measureText(token.label).width
+  ctx.fillStyle = 'rgba(0,0,0,0.65)'
+  ctx.fillRect(lx - tw / 2 - 3, ly - 1, tw + 6, fs + 4)
+  ctx.fillStyle = '#f1f0ee'
+  ctx.fillText(token.label, lx, ly)
+
+  ctx.restore() // remove globalAlpha
 }
 
 function drawStroke(ctx: CanvasRenderingContext2D, stroke: MapStroke, w: number, h: number) {
@@ -330,10 +630,29 @@ function drawStroke(ctx: CanvasRenderingContext2D, stroke: MapStroke, w: number,
     ctx.strokeRect(sx, sy, (end.x - start.x) * w, (end.y - start.y) * h)
   } else if (stroke.tool === 'circle') {
     const end = stroke.points[stroke.points.length - 1]
-    const dx = (end.x - start.x) * w
-    const dy = (end.y - start.y) * h
+    const dx = (end.x - start.x) * w, dy = (end.y - start.y) * h
     ctx.beginPath(); ctx.arc(sx, sy, Math.sqrt(dx * dx + dy * dy), 0, Math.PI * 2); ctx.stroke()
   }
 
+  ctx.restore()
+}
+
+function drawPing(ctx: CanvasRenderingContext2D, px: number, py: number, progress: number) {
+  ctx.save()
+  const rings = [{ delay: 0.0, maxR: 30 }, { delay: 0.2, maxR: 45 }, { delay: 0.4, maxR: 60 }]
+  rings.forEach(({ delay, maxR }) => {
+    const p = Math.max(0, Math.min(1, (progress - delay) / (1 - delay)))
+    if (p <= 0) return
+    ctx.beginPath()
+    ctx.arc(px, py, p * maxR, 0, Math.PI * 2)
+    ctx.strokeStyle = `rgba(249,115,22,${(1 - p) * 0.8})`
+    ctx.lineWidth = 2.5
+    ctx.stroke()
+  })
+  const dotAlpha = progress < 0.7 ? 1 : 1 - (progress - 0.7) / 0.3
+  ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2)
+  ctx.fillStyle = `rgba(249,115,22,${dotAlpha})`; ctx.fill()
+  ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2)
+  ctx.strokeStyle = `rgba(255,255,255,${dotAlpha * 0.6})`; ctx.lineWidth = 1.5; ctx.stroke()
   ctx.restore()
 }

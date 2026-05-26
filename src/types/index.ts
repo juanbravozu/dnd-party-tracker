@@ -154,6 +154,10 @@ export interface Character {
   notes: string
   backstory: string
 
+  // Map token
+  tokenImageUrl?: string
+  tokenColor?: string
+
   updatedAt: number
 }
 
@@ -188,7 +192,7 @@ export interface InitiativeEntry {
 
 // ─── Map ─────────────────────────────────────────────────────────────────────
 
-export type DrawTool = 'pointer' | 'pen' | 'line' | 'rect' | 'circle' | 'eraser'
+export type DrawTool = 'hand' | 'pointer' | 'pen' | 'line' | 'rect' | 'circle' | 'eraser' | 'token'
 
 export const PALETTE: { name: string; color: string }[] = [
   { name: 'White',  color: '#f1f0ee' },
@@ -197,6 +201,11 @@ export const PALETTE: { name: string; color: string }[] = [
   { name: 'Yellow', color: '#eab308' },
   { name: 'Cyan',   color: '#22d3ee' },
   { name: 'Black',  color: '#0a0a0f' },
+]
+
+// Default colors cycled for player tokens when no image is set
+export const TOKEN_DEFAULT_COLORS = [
+  '#6366f1', '#ec4899', '#14b8a6', '#f59e0b', '#8b5cf6', '#10b981', '#ef4444', '#3b82f6',
 ]
 
 // All coordinates are 0–1 fractions of canvas dimensions
@@ -224,6 +233,30 @@ export interface MapImage {
   uploadedAt: number
 }
 
+// All coords/size are 0–1 fractions of canvas dimensions
+export interface MapToken {
+  id: string
+  ownerId: string          // userId for players, DM's userId for DM-created tokens
+  ownerType: 'player' | 'dm'
+  label: string
+  imageUrl: string | null  // null → render default color + initial
+  defaultColor: string     // hex, used when imageUrl is null
+  x: number
+  y: number
+  size: number             // radius as fraction of min(canvasW, canvasH). Default 0.04
+  hidden: boolean          // DM hides from players; DM sees dimmed
+  initiativeEntryId: string | null
+  mapId: string
+}
+
+export interface DmTokenImage {
+  id: string
+  partyId: string
+  name: string
+  url: string
+  uploadedAt: number
+}
+
 export interface Session {
   id: string
   partyId: string
@@ -239,6 +272,7 @@ export interface Session {
   activeMapId: string
   strokes: MapStroke[]
   ping: MapPing | null    // null = no active ping
+  tokens: MapToken[]
   updatedAt: number
 }
 

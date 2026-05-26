@@ -69,7 +69,8 @@ export default function JoinView() {
         ? `/party/${party.code}/dm`
         : `/party/${party.code}/player/${user.uid}`
       navigate(path)
-    } catch {
+    } catch(e) {
+      console.error(e)
       setError('Failed to join. Please try again.')
     } finally {
       setBusy(false)

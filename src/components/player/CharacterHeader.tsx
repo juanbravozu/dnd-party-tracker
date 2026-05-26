@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import type { Character, ClassEntry } from '../../types'
+import { TOKEN_DEFAULT_COLORS } from '../../types'
 import { updateCharacter } from '../../lib/db'
+import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
+import { storage } from '../../lib/firebase'
 
 interface Props { character: Character; readonly?: boolean }
 
@@ -28,7 +31,39 @@ const HIT_DICE: Record<string, string> = {
 
 function genId() { return Math.random().toString(36).slice(2, 9) }
 
+function getDefaultTokenColor(userId: string): string {
+  const hash = userId.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
+  return TOKEN_DEFAULT_COLORS[hash % TOKEN_DEFAULT_COLORS.length]
+}
+
 export default function CharacterHeader({ character, readonly = false }: Props) {
+  const [uploadingToken, setUploadingToken] = useState(false)
+  const tokenFileRef = useRef<HTMLInputElement>(null)
+
+  async function handleTokenUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadingToken(true)
+    try {
+      const id = genId()
+      const ext = file.name.split('.').pop() ?? 'jpg'
+      const sRef = storageRef(storage, `tokens/players/${character.userId}/${id}.${ext}`)
+      const task = uploadBytesResumable(sRef, file)
+      await new Promise<void>((resolve, reject) => {
+        task.on('state_changed', null, reject, async () => {
+          const url = await getDownloadURL(task.snapshot.ref)
+          await updateCharacter(character.id, { tokenImageUrl: url })
+          resolve()
+        })
+      })
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setUploadingToken(false)
+      e.target.value = ''
+    }
+  }
+
   // Use classes array if it has entries, otherwise migrate legacy fields on first edit
   const classes: ClassEntry[] = character.classes?.length
     ? character.classes
@@ -80,8 +115,51 @@ export default function CharacterHeader({ character, readonly = false }: Props) 
     }
   }
 
+  const tokenColor = character.tokenColor ?? getDefaultTokenColor(character.userId)
+  const initial = (character.name?.[0] ?? '?').toUpperCase()
+
   return (
     <div className="card-inner p-4 space-y-4">
+      {/* Token avatar — editable for player, read-only display for DM */}
+      <div className="flex items-center gap-4">
+        <div className="relative flex-shrink-0">
+          <div
+            className={`w-14 h-14 rounded-full overflow-hidden border-2 border-obsidian-600 flex items-center justify-center text-xl font-display font-bold ${
+              !readonly ? 'group cursor-pointer hover:border-ember-500 transition-colors' : ''
+            }`}
+            style={{ background: character.tokenImageUrl ? undefined : tokenColor }}
+            onClick={!readonly ? () => tokenFileRef.current?.click() : undefined}
+          >
+            {character.tokenImageUrl ? (
+              <img src={character.tokenImageUrl} alt="Token" className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-white/90">{initial}</span>
+            )}
+            {uploadingToken && (
+              <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              </div>
+            )}
+          </div>
+          {!readonly && (
+            <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 bg-obsidian-800 border border-obsidian-600 rounded-full flex items-center justify-center pointer-events-none">
+              <span className="text-ash-400 text-xs leading-none">✎</span>
+            </div>
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="label mb-0.5">Map Token</p>
+          <p className="text-ash-500 text-xs leading-snug">
+            {readonly
+              ? (character.tokenImageUrl ? 'Custom token image set' : 'Using default token')
+              : (character.tokenImageUrl ? 'Click to change image' : 'Click to upload a token image')}
+          </p>
+        </div>
+        {!readonly && (
+          <input ref={tokenFileRef} type="file" accept="image/*" className="hidden" onChange={handleTokenUpload} />
+        )}
+      </div>
+
       {/* Name */}
       <div>
         {readonly ? (
