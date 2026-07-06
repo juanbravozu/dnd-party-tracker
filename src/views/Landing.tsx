@@ -270,7 +270,7 @@ function Dashboard() {
             </div>
           ) : parties.length === 0 ? (
             <div className="card-inner p-6 text-center">
-              <p className="text-ash-500 text-sm">You haven't joined any parties yet.</p>
+              <p className="text-ash-500 text-sm">You haven&apos;t joined any parties yet.</p>
               <p className="text-ash-600 text-xs mt-1">Create one or join with a party code below.</p>
             </div>
           ) : (
@@ -351,7 +351,7 @@ function Dashboard() {
               <div>
                 <label className="label">DM Password</label>
                 <input className="input" type="password" placeholder="Only the DM needs this" value={dmPassword} onChange={e => setDmPassword(e.target.value)} />
-                <p className="text-ash-600 text-xs mt-1">Players don't need a password — only DM access requires it.</p>
+                <p className="text-ash-600 text-xs mt-1">Players don&apos;t need a password — only DM access requires it.</p>
               </div>
               {error && <p className="text-crimson-400 text-sm">{error}</p>}
               <button className="btn-primary w-full" onClick={handleCreate} disabled={busy || !partyName.trim() || !dmPassword.trim()}>

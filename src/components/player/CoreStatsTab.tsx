@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState } from 'react'
 import type { Character, AbilityKey, SkillKey } from '../../types'
 import { ABILITY_LABELS, SKILL_LABELS, SKILL_ABILITY, abilityModifier, formatModifier } from '../../types'
 import { updateCharacter } from '../../lib/db'

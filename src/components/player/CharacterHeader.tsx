@@ -56,8 +56,6 @@ export default function CharacterHeader({ character, readonly = false }: Props) 
           resolve()
         })
       })
-    } catch (err) {
-      console.error(err)
     } finally {
       setUploadingToken(false)
       e.target.value = ''
@@ -90,7 +88,7 @@ export default function CharacterHeader({ character, readonly = false }: Props) 
   }
 
   function addClass() {
-    updateClasses([...classes, { id: genId(), class: '', subclass: '', level: 1, hitDie: 'd8' } as any])
+    updateClasses([...classes, { id: genId(), class: '', subclass: '', level: 1, hitDie: 'd8' } as ClassEntry])
   }
 
   function removeClass(idx: number) {

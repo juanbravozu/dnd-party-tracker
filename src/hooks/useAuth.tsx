@@ -54,7 +54,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signInGoogle() {
     const result = await signInWithPopup(auth, googleProvider)
 
-    console.log('Google sign-in result:', result)
     setUser(result.user)
   }
 

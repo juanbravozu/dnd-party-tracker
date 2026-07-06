@@ -46,7 +46,7 @@ export default function MarkdownEditor({ value, onChange, placeholder, minHeight
     const selected = value.slice(start, end) || action.placeholder || ''
 
     let before = value.slice(0, start)
-    let after = value.slice(end)
+    const after = value.slice(end)
 
     // For block actions, ensure we're on a new line
     if (action.block && before.length > 0 && !before.endsWith('\n')) {

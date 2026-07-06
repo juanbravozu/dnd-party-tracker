@@ -150,7 +150,7 @@ export default function HpAdjuster({ character }: Props) {
 
       {mode === 'temp' && (
         <p className="text-ash-600 text-xs">
-          Temp HP doesn't stack — keeps the higher value.
+          Temp HP doesn&apos;t stack — keeps the higher value.
         </p>
       )}
     </div>

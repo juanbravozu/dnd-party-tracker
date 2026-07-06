@@ -23,10 +23,9 @@ const CONDITION_COLORS: Record<Condition, string> = {
 interface Props {
   active: Condition[]
   onChange: (conditions: Condition[]) => void
-  compact?: boolean
 }
 
-export default function ConditionSelector({ active, onChange, compact = false }: Props) {
+export default function ConditionSelector({ active, onChange }: Props) {
   const [open, setOpen] = useState(false)
   const all = Object.keys(CONDITION_LABELS) as Condition[]
 

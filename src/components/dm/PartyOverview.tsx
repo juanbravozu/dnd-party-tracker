@@ -1,13 +1,6 @@
-import { useState } from 'react'
 import type { Character } from '../../types'
 import { abilityModifier, formatModifier } from '../../types'
 import HpBar from '../shared/HpBar'
-
-interface CardProps {
-  character: Character
-  onViewSheet: (c: Character) => void
-  key?: React.Key
-}
 
 interface Props {
   characters: Character[]

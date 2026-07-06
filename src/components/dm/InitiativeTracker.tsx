@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Session, Character, InitiativeEntry, Condition, Encounter } from '../../types'
+import type { Session, Character, InitiativeEntry, Encounter } from '../../types'
 import { updateSession } from '../../lib/db'
 import ConditionSelector from './ConditionSelector'
 

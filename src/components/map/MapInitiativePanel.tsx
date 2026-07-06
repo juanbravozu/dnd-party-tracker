@@ -10,7 +10,7 @@ interface Props {
   onClose: () => void
 }
 
-export default function MapInitiativePanel({ session, characters, partyId, isDM, onClose }: Props) {
+export default function MapInitiativePanel({ session, partyId, isDM, onClose }: Props) {
   const { initiative, currentTurn, round, combatMode } = session
   const [editingHp, setEditingHp] = useState<string | null>(null)
   const [hpDelta, setHpDelta] = useState('')

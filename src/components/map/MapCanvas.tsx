@@ -70,96 +70,6 @@ export default function MapCanvas({
   const tokenPulseRafRef = useRef<number | null>(null)
   const tokenPulseProgressRef = useRef(0)
 
-  // ── Resize observer ──────────────────────────────────────────────────────
-  useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
-    const ro = new ResizeObserver(entries => {
-      const { width, height } = entries[0].contentRect
-      setCanvasSize({ w: Math.floor(width), h: Math.floor(height) })
-    })
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  // ── Load map image ───────────────────────────────────────────────────────
-  useEffect(() => {
-    imgLoadedRef.current = false
-    imgRef.current = null
-    if (!activeMap) return
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      imgRef.current = img
-      imgLoadedRef.current = true
-      redraw()
-    }
-    img.src = activeMap.url
-  }, [activeMap?.url])
-
-  // ── Token image cache loader ─────────────────────────────────────────────
-  useEffect(() => {
-    tokens.forEach(token => {
-      if (!token.imageUrl) return
-      if (tokenImageCacheRef.current.has(token.imageUrl)) return
-      tokenImageCacheRef.current.set(token.imageUrl, 'loading')
-      const img = new Image()
-      img.crossOrigin = 'anonymous'
-      img.onload = () => { tokenImageCacheRef.current.set(token.imageUrl!, img); redrawRef.current() }
-      img.onerror = () => { tokenImageCacheRef.current.set(token.imageUrl!, 'error') }
-      img.src = token.imageUrl
-    })
-  }, [tokens])
-
-  // ── Ping animation ───────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!ping) return
-    if (Date.now() - ping.sentAt > PING_DURATION) return
-    livePingRef.current = { x: ping.x, y: ping.y, startedAt: ping.sentAt, id: ping.id }
-    startPingAnimation()
-  }, [ping?.id])
-
-  function startPingAnimation() {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current)
-    function frame() {
-      redrawRef.current()
-      const lp = livePingRef.current
-      if (lp && Date.now() - lp.startedAt < PING_DURATION) {
-        rafRef.current = requestAnimationFrame(frame)
-      } else {
-        livePingRef.current = null
-        rafRef.current = null
-        redrawRef.current()
-      }
-    }
-    rafRef.current = requestAnimationFrame(frame)
-  }
-
-  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current) }, [])
-
-  // ── Token pulse animation (active turn) ──────────────────────────────────
-  const hasActiveTurnToken = tokens.some(
-    t => activeInitiativeEntryId && t.initiativeEntryId === activeInitiativeEntryId
-  )
-
-  useEffect(() => {
-    if (!hasActiveTurnToken) {
-      if (tokenPulseRafRef.current) { cancelAnimationFrame(tokenPulseRafRef.current); tokenPulseRafRef.current = null }
-      tokenPulseProgressRef.current = 0
-      redrawRef.current()
-      return
-    }
-    const startTime = Date.now()
-    const CYCLE = 1200
-    function frame() {
-      tokenPulseProgressRef.current = ((Date.now() - startTime) % CYCLE) / CYCLE
-      redrawRef.current()
-      tokenPulseRafRef.current = requestAnimationFrame(frame)
-    }
-    tokenPulseRafRef.current = requestAnimationFrame(frame)
-    return () => { if (tokenPulseRafRef.current) cancelAnimationFrame(tokenPulseRafRef.current) }
-  }, [hasActiveTurnToken, activeInitiativeEntryId])
-
   // ── Main redraw ──────────────────────────────────────────────────────────
   // redrawRef keeps RAF loops and async callbacks (img.onload) always calling
   // the latest redraw, which closes over the latest tokens/strokes/etc.
@@ -230,6 +140,96 @@ export default function MapCanvas({
 
     ctx.restore()
   }, [strokes, activeTool, activeColor, activeWidth, tokens, selectedTokenId, isDM, activeInitiativeEntryId])
+
+  // ── Resize observer ──────────────────────────────────────────────────────
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const ro = new ResizeObserver(entries => {
+      const { width, height } = entries[0].contentRect
+      setCanvasSize({ w: Math.floor(width), h: Math.floor(height) })
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // ── Load map image ───────────────────────────────────────────────────────
+  useEffect(() => {
+    imgLoadedRef.current = false
+    imgRef.current = null
+    if (!activeMap) return
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      imgRef.current = img
+      imgLoadedRef.current = true
+      redraw()
+    }
+    img.src = activeMap.url
+  }, [activeMap, redraw])
+
+  // ── Token image cache loader ─────────────────────────────────────────────
+  useEffect(() => {
+    tokens.forEach(token => {
+      if (!token.imageUrl) return
+      if (tokenImageCacheRef.current.has(token.imageUrl)) return
+      tokenImageCacheRef.current.set(token.imageUrl, 'loading')
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.onload = () => { tokenImageCacheRef.current.set(token.imageUrl!, img); redrawRef.current() }
+      img.onerror = () => { tokenImageCacheRef.current.set(token.imageUrl!, 'error') }
+      img.src = token.imageUrl
+    })
+  }, [tokens])
+
+  // ── Ping animation ───────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!ping) return
+    if (Date.now() - ping.sentAt > PING_DURATION) return
+    livePingRef.current = { x: ping.x, y: ping.y, startedAt: ping.sentAt, id: ping.id }
+    startPingAnimation()
+  }, [ping])
+
+  function startPingAnimation() {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    function frame() {
+      redrawRef.current()
+      const lp = livePingRef.current
+      if (lp && Date.now() - lp.startedAt < PING_DURATION) {
+        rafRef.current = requestAnimationFrame(frame)
+      } else {
+        livePingRef.current = null
+        rafRef.current = null
+        redrawRef.current()
+      }
+    }
+    rafRef.current = requestAnimationFrame(frame)
+  }
+
+  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current) }, [])
+
+  // ── Token pulse animation (active turn) ──────────────────────────────────
+  const hasActiveTurnToken = tokens.some(
+    t => activeInitiativeEntryId && t.initiativeEntryId === activeInitiativeEntryId
+  )
+
+  useEffect(() => {
+    if (!hasActiveTurnToken) {
+      if (tokenPulseRafRef.current) { cancelAnimationFrame(tokenPulseRafRef.current); tokenPulseRafRef.current = null }
+      tokenPulseProgressRef.current = 0
+      redrawRef.current()
+      return
+    }
+    const startTime = Date.now()
+    const CYCLE = 1200
+    function frame() {
+      tokenPulseProgressRef.current = ((Date.now() - startTime) % CYCLE) / CYCLE
+      redrawRef.current()
+      tokenPulseRafRef.current = requestAnimationFrame(frame)
+    }
+    tokenPulseRafRef.current = requestAnimationFrame(frame)
+    return () => { if (tokenPulseRafRef.current) cancelAnimationFrame(tokenPulseRafRef.current) }
+  }, [hasActiveTurnToken, activeInitiativeEntryId])
 
   useEffect(() => { redrawRef.current = redraw }, [redraw])
   useEffect(() => { redraw() }, [redraw, canvasSize])

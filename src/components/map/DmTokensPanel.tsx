@@ -48,7 +48,7 @@ export default function DmTokensPanel({
           resolve()
         })
       })
-    } catch (err) { console.error(err) }
+    } catch (err) { window.alert(`Failed to upload token image. Please try again. ${err.message}`); }
     setUploadingImg(false)
     e.target.value = ''
   }

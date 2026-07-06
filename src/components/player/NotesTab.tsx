@@ -44,7 +44,7 @@ export default function NotesTab({ character, readonly = false }: Props) {
           <label className="label mb-0">Backstory</label>
           {backstorySaving && <span className="text-ash-600 text-xs">Saving…</span>}
         </div>
-        <p className="text-ash-600 text-xs mb-3">Your character's history, personality, and bonds</p>
+        <p className="text-ash-600 text-xs mb-3">Your character&apos;s history, personality, and bonds</p>
         {readonly ? (
           <p className="text-ash-300 text-sm whitespace-pre-wrap min-h-[6rem]">
             {character.backstory || '—'}

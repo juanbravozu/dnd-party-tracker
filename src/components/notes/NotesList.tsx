@@ -169,7 +169,7 @@ export default function NotesList({ ownerId, ownerType, partyId, readonly = fals
               {confirmDelete === note.id ? (
                 <div className="card-inner p-3 border-crimson-700/50 animate-slide-up">
                   <p className="text-ash-300 text-sm mb-3">
-                    Delete <span className="text-ash-100 font-display">"{note.title}"</span>? This cannot be undone.
+                    Delete <span className="text-ash-100 font-display">&quot;{note.title}&quot;</span>? This cannot be undone.
                   </p>
                   <div className="flex gap-2">
                     <button

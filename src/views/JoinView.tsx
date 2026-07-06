@@ -82,7 +82,7 @@ export default function JoinView() {
     <div className="min-h-screen bg-obsidian-950 flex items-center justify-center">
       <div className="card p-8 text-center max-w-sm">
         <p className="font-display text-xl text-crimson-400 mb-2">Party Not Found</p>
-        <p className="text-ash-400 text-sm mb-4">The code <span className="font-mono text-ash-200">{code}</span> doesn't match any party.</p>
+        <p className="text-ash-400 text-sm mb-4">The code <span className="font-mono text-ash-200">{code}</span> doesn&apos;t match any party.</p>
         <button className="btn-primary" onClick={() => navigate('/')}>Back to Home</button>
       </div>
     </div>

@@ -229,7 +229,7 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
             <div className="flex items-center justify-between mb-4">
               {/* Use live data from characters array so modal stays in sync */}
               <h2 className="font-display text-lg text-ash-100">
-                {(characters.find(c => c.id === sheetChar.id) ?? sheetChar).name}'s Sheet
+                {(characters.find(c => c.id === sheetChar.id) ?? sheetChar).name}&apos;s Sheet
               </h2>
               <button className="btn-ghost text-xs" onClick={() => setSheetChar(null)}>✕ Close</button>
             </div>

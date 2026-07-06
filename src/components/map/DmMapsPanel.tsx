@@ -30,14 +30,14 @@ export default function DmMapsPanel({ partyId, maps, activeMapId, onMapSelect, o
       const task = uploadBytesResumable(storageRef, file)
       task.on('state_changed',
         snap => setUploadProgress(Math.round(snap.bytesTransferred / snap.totalBytes * 100)),
-        err => { console.error(err); setUploading(false) },
+        () => { setUploading(false) },
         async () => {
           const url = await getDownloadURL(task.snapshot.ref)
           onMapUploaded({ id, name: file.name, url, uploadedAt: Date.now() })
           setUploading(false)
         }
       )
-    } catch (err) { console.error(err); setUploading(false) }
+    } catch { setUploading(false) }
     e.target.value = ''
   }
 
