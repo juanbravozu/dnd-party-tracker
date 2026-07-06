@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { PartyProvider, useParty } from '../hooks/useParty'
-import { getPartyByCode, getOrCreateSession, updateSession, subscribeEncounters } from '../lib/db'
-import type { Character, Party, Encounter } from '../types'
+import { getPartyByCode, getOrCreateSession, updateSession, subscribeEncounters, subscribeCustomConditions, subscribeConditionRules } from '../lib/db'
+import type { Character, Party, Encounter, CustomCondition, ConditionRule } from '../types'
+import { mergeConditionLibrary } from '../lib/conditions'
 import PartyOverview from '../components/dm/PartyOverview'
 import InitiativeTracker from '../components/dm/InitiativeTracker'
 import EncounterManager from '../components/dm/EncounterManager'
+import ConditionManager from '../components/dm/ConditionManager'
 import CharacterHeader from '../components/player/CharacterHeader'
 import CoreStatsTab from '../components/player/CoreStatsTab'
 import CombatTab from '../components/player/CombatTab'
@@ -50,7 +52,9 @@ export default function DMView() {
 function DMDashboard({ party, userId }: { party: Party; userId: string }) {
   const { session, characters, partyId } = useParty()
   const [encounters, setEncounters] = useState<Encounter[]>([])
-  const [panel, setPanel] = useState<'overview' | 'initiative' | 'encounters' | 'notes'>('overview')
+  const [customConditions, setCustomConditions] = useState<CustomCondition[]>([])
+  const [conditionRules, setConditionRules] = useState<ConditionRule[]>([])
+  const [panel, setPanel] = useState<'overview' | 'initiative' | 'encounters' | 'conditions' | 'notes'>('overview')
   const [sheetChar, setSheetChar] = useState<Character | null>(null)
   const [sheetTab, setSheetTab] = useState<'core' | 'combat' | 'attacks' | 'spells' | 'features' | 'notes'>('core')
   const [dmMessage, setDmMessage] = useState(session?.dmMessage ?? '')
@@ -60,6 +64,16 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
     const unsub = subscribeEncounters(partyId, setEncounters)
     return unsub
   }, [partyId])
+
+  useEffect(() => {
+    const unsubs = [
+      subscribeCustomConditions(partyId, setCustomConditions),
+      subscribeConditionRules(partyId, setConditionRules),
+    ]
+    return () => unsubs.forEach(u => u())
+  }, [partyId])
+
+  const conditionLibrary = mergeConditionLibrary(customConditions)
 
   // Keep initiative tracker HP in sync with player character sheets.
   // session is included in deps so the closure always reads the latest initiative array,
@@ -105,6 +119,7 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
     { key: 'overview', label: 'Party' },
     { key: 'initiative', label: 'Initiative' },
     { key: 'encounters', label: 'Encounters' },
+    { key: 'conditions', label: 'Conditions' },
     { key: 'notes', label: 'My Notes' },
   ] as const
 
@@ -189,7 +204,14 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
           </div>
           <div className="p-4">
             {panel === 'overview' && (
-              <PartyOverview characters={characters} onViewSheet={c => { setSheetChar(c); setSheetTab('core') }} />
+              <PartyOverview
+                characters={characters}
+                session={session}
+                library={conditionLibrary}
+                rules={conditionRules}
+                partyId={partyId}
+                onViewSheet={c => { setSheetChar(c); setSheetTab('core') }}
+              />
             )}
             {panel === 'initiative' && session && (
               <InitiativeTracker
@@ -197,10 +219,20 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
                 characters={characters}
                 encounters={encounters}
                 partyId={partyId}
+                library={conditionLibrary}
+                rules={conditionRules}
               />
             )}
             {panel === 'encounters' && (
               <EncounterManager encounters={encounters} partyId={partyId} />
+            )}
+            {panel === 'conditions' && (
+              <ConditionManager
+                customConditions={customConditions}
+                rules={conditionRules}
+                library={conditionLibrary}
+                partyId={partyId}
+              />
             )}
             {panel === 'notes' && (
               <div>

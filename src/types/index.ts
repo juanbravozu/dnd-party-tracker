@@ -185,9 +185,57 @@ export interface InitiativeEntry {
   hp: { current: number; max: number }
   ac: number
   initiative: number
-  conditions: Condition[]
+  conditions: ActiveCondition[]
   visible: boolean       // DM toggle — creatures hidden by default
   deathSaves: { successes: number; failures: number }
+}
+
+// ─── Conditions (built-in + custom) ─────────────────────────────────────────
+
+export interface ConditionDefinition {
+  id: string              // built-in: same key as legacy Condition; custom: Firestore doc id
+  name: string
+  color: string            // one of a fixed literal Tailwind class-string enum — never freeform
+  hasLevels: boolean
+  maxLevel?: number         // required if hasLevels
+  description?: string
+}
+
+export interface CustomCondition extends ConditionDefinition {
+  partyId: string
+  createdAt: number
+}
+
+export interface ActiveCondition {
+  conditionId: string      // references a ConditionDefinition.id (built-in or custom)
+  level?: number           // 1..maxLevel; treat as `level ?? 1` when reading a hasLevels condition
+}
+
+export type ConditionComparator = 'has' | 'not_has' | 'level_gte' | 'level_eq'
+
+export interface ConditionPredicate {
+  conditionId: string
+  comparator: ConditionComparator
+  level?: number           // required for level_gte / level_eq
+}
+
+export type ConditionActionType = 'add' | 'remove' | 'set_level' | 'increment_level' | 'decrement_level'
+
+export interface ConditionEffectAction {
+  type: ConditionActionType
+  conditionId: string
+  level?: number           // for set_level (target), or add (initial level, default 1)
+}
+
+export interface ConditionRule {
+  id: string
+  partyId: string
+  name: string
+  enabled: boolean
+  joinOperator: 'AND' | 'OR'   // flat list — applies across all triggers
+  triggers: ConditionPredicate[]
+  actions: ConditionEffectAction[]
+  createdAt: number
 }
 
 // ─── Map ─────────────────────────────────────────────────────────────────────

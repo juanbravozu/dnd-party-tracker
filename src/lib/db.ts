@@ -1,9 +1,10 @@
 import {
   collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-  query, where, onSnapshot, addDoc, serverTimestamp, Unsubscribe,
+  query, where, onSnapshot, addDoc, Unsubscribe,
 } from 'firebase/firestore'
 import { db } from './firebase'
-import type { Party, Member, Character, Session, Encounter, InitiativeEntry, NoteEntry, DmTokenImage } from '../types'
+import type { Party, Member, Character, Session, Encounter, InitiativeEntry, NoteEntry, DmTokenImage, CustomCondition, ConditionRule } from '../types'
+import { normalizeActiveConditions } from './conditions'
 
 // ─── Party ───────────────────────────────────────────────────────────────────
 
@@ -146,7 +147,17 @@ export async function updateSession(partyId: string, data: Partial<Session>): Pr
 
 export function subscribeSession(partyId: string, cb: (session: Session | null) => void): Unsubscribe {
   return onSnapshot(doc(db, 'sessions', partyId), snap => {
-    cb(snap.exists() ? ({ id: snap.id, ...snap.data() }) as Session : null)
+    if (!snap.exists()) return cb(null)
+    const session = { id: snap.id, ...snap.data() } as Session
+    // Normalize legacy `conditions: string[]` entries to ActiveCondition[] at the read boundary.
+    // Because InitiativeTracker.updateEntry spreads the (already-normalized) in-memory entry back
+    // into Firestore on any patch — not just a conditions edit — old-shaped entries self-heal to
+    // the new shape opportunistically as they're touched. This is intentional, not a bug.
+    session.initiative = session.initiative.map(entry => ({
+      ...entry,
+      conditions: normalizeActiveConditions(entry.conditions),
+    }))
+    cb(session)
   })
 }
 
@@ -169,6 +180,54 @@ export function subscribeEncounters(partyId: string, cb: (encounters: Encounter[
   const q = query(collection(db, 'encounters'), where('partyId', '==', partyId))
   return onSnapshot(q, snap => {
     cb(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Encounter))
+  })
+}
+
+// ─── Custom Conditions ───────────────────────────────────────────────────────
+
+export async function createCustomCondition(condition: Omit<CustomCondition, 'id'>): Promise<string> {
+  const ref = await addDoc(collection(db, 'customConditions'), condition)
+  return ref.id
+}
+
+export async function updateCustomCondition(id: string, data: Partial<CustomCondition>): Promise<void> {
+  await updateDoc(doc(db, 'customConditions', id), data)
+}
+
+export async function deleteCustomCondition(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'customConditions', id))
+}
+
+export function subscribeCustomConditions(partyId: string, cb: (conditions: CustomCondition[]) => void): Unsubscribe {
+  const q = query(collection(db, 'customConditions'), where('partyId', '==', partyId))
+  return onSnapshot(q, snap => {
+    cb(snap.docs.map(d => ({ id: d.id, ...d.data() }) as CustomCondition))
+  })
+}
+
+// ─── Condition Rules ─────────────────────────────────────────────────────────
+
+export async function createConditionRule(rule: Omit<ConditionRule, 'id'>): Promise<string> {
+  const ref = await addDoc(collection(db, 'conditionRules'), rule)
+  return ref.id
+}
+
+export async function updateConditionRule(id: string, data: Partial<ConditionRule>): Promise<void> {
+  await updateDoc(doc(db, 'conditionRules', id), data)
+}
+
+export async function deleteConditionRule(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'conditionRules', id))
+}
+
+export function subscribeConditionRules(partyId: string, cb: (rules: ConditionRule[]) => void): Unsubscribe {
+  const q = query(collection(db, 'conditionRules'), where('partyId', '==', partyId))
+  return onSnapshot(q, snap => {
+    // Sorted client-side by createdAt (avoids requiring a composite Firestore index for
+    // where + orderBy). Rule evaluation order affects cascades, so this must be deterministic;
+    // the DM's up/down reorder controls work by swapping createdAt values between two rules.
+    const rules = snap.docs.map(d => ({ id: d.id, ...d.data() }) as ConditionRule)
+    cb(rules.sort((a, b) => a.createdAt - b.createdAt))
   })
 }
 

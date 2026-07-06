@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import type { Session, Character, InitiativeEntry, Encounter } from '../../types'
+import type { Session, Character, InitiativeEntry, Encounter, ConditionDefinition, ConditionRule } from '../../types'
 import { updateSession } from '../../lib/db'
+import { applyConditionRules } from '../../lib/conditions'
 import ConditionSelector from './ConditionSelector'
 
 interface Props {
@@ -8,11 +9,13 @@ interface Props {
   characters: Character[]
   encounters: Encounter[]
   partyId: string
+  library: ConditionDefinition[]
+  rules: ConditionRule[]
 }
 
 function genId() { return Math.random().toString(36).slice(2, 9) }
 
-export default function InitiativeTracker({ session, characters, encounters, partyId }: Props) {
+export default function InitiativeTracker({ session, characters, encounters, partyId, library, rules }: Props) {
   const [addingCreature, setAddingCreature] = useState(false)
   const [newCreature, setNewCreature] = useState({ name: '', hp: '', ac: '', initiative: '', qty: '1' })
   const [editingHp, setEditingHp] = useState<string | null>(null)
@@ -341,7 +344,8 @@ export default function InitiativeTracker({ session, characters, encounters, par
                   <div className="mt-1.5 pl-11">
                     <ConditionSelector
                       active={entry.conditions}
-                      onChange={conditions => updateEntry(entry.id, { conditions })}
+                      library={library}
+                      onChange={conditions => updateEntry(entry.id, { conditions: applyConditionRules(conditions, rules) })}
                     />
                   </div>
                 </div>

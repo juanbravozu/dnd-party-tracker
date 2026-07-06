@@ -1,13 +1,22 @@
-import type { Character } from '../../types'
+import type { ActiveCondition, Character, ConditionDefinition, ConditionRule, InitiativeEntry, Session } from '../../types'
 import { abilityModifier, formatModifier } from '../../types'
+import { applyConditionRules } from '../../lib/conditions'
+import { updateSession } from '../../lib/db'
+import ConditionSelector from './ConditionSelector'
 import HpBar from '../shared/HpBar'
 
 interface Props {
   characters: Character[]
+  session: Session | null
+  library: ConditionDefinition[]
+  rules: ConditionRule[]
+  partyId: string
   onViewSheet: (character: Character) => void
 }
 
-export default function PartyOverview({ characters, onViewSheet }: Props) {
+function genId() { return Math.random().toString(36).slice(2, 9) }
+
+export default function PartyOverview({ characters, session, library, rules, partyId, onViewSheet }: Props) {
   if (characters.length === 0) {
     return (
       <div className="card-inner p-6 text-center">
@@ -17,16 +26,60 @@ export default function PartyOverview({ characters, onViewSheet }: Props) {
     )
   }
 
+  // Conditions live on the session's initiative entries, keyed by characterId. A character
+  // not yet added to combat has no entry — editing conditions from here creates one on the
+  // fly (same shape InitiativeTracker.addPlayers would produce), so the DM never has to open
+  // the Initiative tab just to track a condition.
+  async function setConditions(character: Character, conditions: ActiveCondition[]) {
+    const resolved = applyConditionRules(conditions, rules)
+    const list = session?.initiative ?? []
+    const existing = list.find(e => e.characterId === character.id)
+
+    const nextList = existing
+      ? list.map(e => e.characterId === character.id ? { ...e, conditions: resolved } : e)
+      : [...list, {
+          id: genId(),
+          type: 'player' as const,
+          characterId: character.id,
+          name: character.name || 'Unnamed',
+          hp: { current: character.hp.current, max: character.hp.max },
+          ac: character.ac,
+          initiative: 0,
+          conditions: resolved,
+          visible: true,
+          deathSaves: { successes: 0, failures: 0 },
+        } satisfies InitiativeEntry]
+
+    await updateSession(partyId, { initiative: nextList })
+  }
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-      {characters.map(char => (
-        <CharacterCard key={char.id} character={char} onViewSheet={onViewSheet} />
-      ))}
+      {characters.map(char => {
+        const entry = session?.initiative.find(e => e.characterId === char.id)
+        return (
+          <CharacterCard
+            key={char.id}
+            character={char}
+            conditions={entry?.conditions ?? []}
+            library={library}
+            onConditionsChange={conditions => setConditions(char, conditions)}
+            onViewSheet={onViewSheet}
+          />
+        )
+      })}
     </div>
   )
 }
 
-function CharacterCard({ character, onViewSheet }: { character: Character; onViewSheet: (c: Character) => void; key?: React.Key }) {
+function CharacterCard({ character, conditions, library, onConditionsChange, onViewSheet }: {
+  character: Character
+  conditions: ActiveCondition[]
+  library: ConditionDefinition[]
+  onConditionsChange: (conditions: ActiveCondition[]) => void
+  onViewSheet: (c: Character) => void
+  key?: React.Key
+}) {
   const { hp } = character
   const pct = hp.max > 0 ? (hp.current / hp.max) * 100 : 0
 
@@ -80,7 +133,11 @@ function CharacterCard({ character, onViewSheet }: { character: Character; onVie
         <MiniStat label="Initiative" value={formatModifier(abilityModifier(character.abilityScores.dex) + character.initiative)} />
       </div>
 
-      {/* Conditions from session would go here — death saves */}
+      {/* Conditions — editable directly from the party view */}
+      <div className="mt-2 pt-2 border-t border-obsidian-700">
+        <ConditionSelector active={conditions} library={library} onChange={onConditionsChange} />
+      </div>
+
       {hp.current === 0 && (
         <div className="mt-2 pt-2 border-t border-obsidian-700">
           <p className="text-crimson-400 text-xs font-display tracking-wider text-center animate-pulse-slow">UNCONSCIOUS</p>

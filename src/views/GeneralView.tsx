@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { PartyProvider, useParty } from '../hooks/useParty'
-import { getPartyByCode } from '../lib/db'
-import type { Party, Character, InitiativeEntry, Condition } from '../types'
-import { CONDITION_LABELS } from '../types'
+import { getPartyByCode, subscribeCustomConditions } from '../lib/db'
+import type { Party, Character, InitiativeEntry, ActiveCondition, ConditionDefinition, CustomCondition } from '../types'
+import { mergeConditionLibrary, getConditionDef } from '../lib/conditions'
 import HpBar from '../components/shared/HpBar'
 
 export default function GeneralView() {
@@ -31,7 +31,14 @@ export default function GeneralView() {
 }
 
 function GeneralDashboard({ party }: { party: Party }) {
-  const { session, characters } = useParty()
+  const { session, characters, partyId } = useParty()
+  const [customConditions, setCustomConditions] = useState<CustomCondition[]>([])
+
+  useEffect(() => {
+    return subscribeCustomConditions(partyId, setCustomConditions)
+  }, [partyId])
+
+  const library = mergeConditionLibrary(customConditions)
 
   const visibleInitiative = session?.initiative.filter(e => e.visible) ?? []
   const isInCombat = session?.combatMode && visibleInitiative.length > 0
@@ -102,6 +109,7 @@ function GeneralDashboard({ party }: { party: Party }) {
                   character={char}
                   compact={isInCombat}
                   conditions={initiativeEntry?.conditions ?? []}
+                  library={library}
                 />
               )
             })}
@@ -124,6 +132,7 @@ function GeneralDashboard({ party }: { party: Party }) {
                   entry={entry}
                   isActive={idx === session.currentTurn % visibleInitiative.length}
                   isCurrent={entry.id === visibleInitiative[session.currentTurn % visibleInitiative.length]?.id}
+                  library={library}
                 />
               ))}
               {visibleInitiative.length === 0 && (
@@ -137,7 +146,13 @@ function GeneralDashboard({ party }: { party: Party }) {
   )
 }
 
-function CharacterCard({ character, compact, conditions = [] }: { character: Character; compact: boolean; conditions?: Condition[]; key?: React.Key }) {
+function CharacterCard({ character, compact, conditions = [], library }: {
+  character: Character
+  compact: boolean
+  conditions?: ActiveCondition[]
+  library: ConditionDefinition[]
+  key?: React.Key
+}) {
   const { hp } = character
   const pct = hp.max > 0 ? (hp.current / hp.max) * 100 : 0
   const isDead = hp.current === 0
@@ -181,11 +196,16 @@ function CharacterCard({ character, compact, conditions = [] }: { character: Cha
       {/* Active conditions from DM */}
       {conditions.length > 0 && (
         <div className="flex flex-wrap gap-1 mt-2">
-          {conditions.map(c => (
-            <span key={c} className="text-[10px] px-1.5 py-0.5 rounded-full border border-crimson-700/60 text-crimson-400 font-display tracking-wide">
-              {CONDITION_LABELS[c]}
-            </span>
-          ))}
+          {conditions.map(item => {
+            const def = getConditionDef(item.conditionId, library)
+            const name = def?.name ?? item.conditionId
+            const level = item.level ?? 1
+            return (
+              <span key={item.conditionId} className="text-[10px] px-1.5 py-0.5 rounded-full border border-crimson-700/60 text-crimson-400 font-display tracking-wide">
+                {name}{def?.hasLevels ? ` · ${level}` : ''}
+              </span>
+            )
+          })}
         </div>
       )}
 
@@ -210,7 +230,13 @@ function CharacterCard({ character, compact, conditions = [] }: { character: Cha
   )
 }
 
-function InitiativeCard({ entry, isActive }: { entry: InitiativeEntry; isActive: boolean; isCurrent: boolean; key?: React.Key }) {
+function InitiativeCard({ entry, isActive, library }: {
+  entry: InitiativeEntry
+  isActive: boolean
+  isCurrent: boolean
+  library: ConditionDefinition[]
+  key?: React.Key
+}) {
   const pct = entry.hp.max > 0 ? (entry.hp.current / entry.hp.max) * 100 : 0
   const barColor = pct > 60 ? 'bg-jade-500' : pct > 30 ? 'bg-ember-400' : pct > 0 ? 'bg-crimson-500' : 'bg-crimson-800'
 
@@ -248,11 +274,16 @@ function InitiativeCard({ entry, isActive }: { entry: InitiativeEntry; isActive:
           {/* Conditions */}
           {entry.conditions.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-1.5">
-              {entry.conditions.map(c => (
-                <span key={c} className="text-[10px] px-1.5 py-0.5 rounded-full border border-ash-600 text-ash-500">
-                  {CONDITION_LABELS[c]}
-                </span>
-              ))}
+              {entry.conditions.map(item => {
+                const def = getConditionDef(item.conditionId, library)
+                const name = def?.name ?? item.conditionId
+                const level = item.level ?? 1
+                return (
+                  <span key={item.conditionId} className="text-[10px] px-1.5 py-0.5 rounded-full border border-ash-600 text-ash-500">
+                    {name}{def?.hasLevels ? ` · ${level}` : ''}
+                  </span>
+                )
+              })}
             </div>
           )}
         </div>
