@@ -31,7 +31,7 @@ export default function PartyOverview({ characters, session, library, rules, par
   // fly (same shape InitiativeTracker.addPlayers would produce), so the DM never has to open
   // the Initiative tab just to track a condition.
   async function setConditions(character: Character, conditions: ActiveCondition[]) {
-    const resolved = applyConditionRules(conditions, rules)
+    const resolved = applyConditionRules(conditions, rules, library)
     const list = session?.initiative ?? []
     const existing = list.find(e => e.characterId === character.id)
 

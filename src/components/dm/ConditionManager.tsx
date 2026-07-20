@@ -87,13 +87,13 @@ function LibrarySection({ customConditions, partyId }: { customConditions: Custo
     if (creating) {
       await createCustomCondition({
         partyId: editing.partyId, name: editing.name, color: editing.color,
-        hasLevels: editing.hasLevels, maxLevel: editing.hasLevels ? editing.maxLevel : undefined,
+        hasLevels: editing.hasLevels, maxLevel: editing.hasLevels ? editing.maxLevel : -1,
         description: editing.description, createdAt: Date.now(),
       })
     } else {
       await updateCustomCondition(editing.id, {
         name: editing.name, color: editing.color,
-        hasLevels: editing.hasLevels, maxLevel: editing.hasLevels ? editing.maxLevel : undefined,
+        hasLevels: editing.hasLevels, maxLevel: editing.hasLevels ? editing.maxLevel : -1,
         description: editing.description,
       })
     }
@@ -322,7 +322,17 @@ function RulesSection({ rules, library, partyId }: { rules: ConditionRule[]; lib
               const needsLevel = t.comparator === 'level_gte' || t.comparator === 'level_eq'
               return (
                 <div key={idx} className="grid grid-cols-12 gap-1 items-center">
-                  <select className="input col-span-5 text-xs" value={t.conditionId} onChange={e => updateTrigger(idx, { conditionId: e.target.value })}>
+                  <select
+                    className="input col-span-5 text-xs"
+                    value={t.conditionId}
+                    onChange={e => {
+                      const conditionId = e.target.value
+                      const nextDef = conditionDef(conditionId)
+                      const patch: Partial<ConditionPredicate> = { conditionId }
+                      if (!nextDef?.hasLevels && needsLevel) patch.comparator = 'has'
+                      updateTrigger(idx, patch)
+                    }}
+                  >
                     {library.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
                   <select className="input col-span-4 text-xs" value={t.comparator} onChange={e => updateTrigger(idx, { comparator: e.target.value as ConditionComparator })}>
@@ -355,16 +365,31 @@ function RulesSection({ rules, library, partyId }: { rules: ConditionRule[]; lib
           <div className="space-y-1.5">
             {editing.actions.map((a, idx) => {
               const def = conditionDef(a.conditionId)
+              // Only increment/decrement/set_level make sense against a leveled condition.
+              const requiresLeveled = a.type === 'set_level' || a.type === 'increment_level' || a.type === 'decrement_level'
+              const conditionOptions = requiresLeveled ? library.filter(d => d.hasLevels) : library
               const needsLevel = a.type === 'set_level' || (a.type === 'add' && def?.hasLevels)
               return (
                 <div key={idx} className="grid grid-cols-12 gap-1 items-center">
-                  <select className="input col-span-5 text-xs" value={a.type} onChange={e => updateAction(idx, { type: e.target.value as ConditionActionType })}>
+                  <select
+                    className="input col-span-5 text-xs"
+                    value={a.type}
+                    onChange={e => {
+                      const type = e.target.value as ConditionActionType
+                      const needsLeveled = type === 'set_level' || type === 'increment_level' || type === 'decrement_level'
+                      const patch: Partial<ConditionEffectAction> = { type }
+                      if (needsLeveled && !def?.hasLevels) {
+                        patch.conditionId = library.find(d => d.hasLevels)?.id ?? a.conditionId
+                      }
+                      updateAction(idx, patch)
+                    }}
+                  >
                     {(Object.keys(ACTION_LABELS) as ConditionActionType[]).map(t => (
                       <option key={t} value={t}>{ACTION_LABELS[t]}</option>
                     ))}
                   </select>
                   <select className="input col-span-4 text-xs" value={a.conditionId} onChange={e => updateAction(idx, { conditionId: e.target.value })}>
-                    {library.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    {conditionOptions.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
                   {needsLevel ? (
                     <input
@@ -386,6 +411,15 @@ function RulesSection({ rules, library, partyId }: { rules: ConditionRule[]; lib
           <p className="text-ash-500 text-xs font-display tracking-wider mb-1">Preview</p>
           <p className="text-ash-300 text-sm italic">{describeRule(editing, library)}</p>
         </div>
+
+        {/* Convergence hint — catches the classic "forgot to clear the trigger" mistake before save */}
+        {editing.triggers.length > 0 && editing.actions.length > 0 && !editing.triggers.some(t => editing.actions.some(a => a.conditionId === t.conditionId)) && (
+          <p className="text-amber-500 text-xs">
+            ⚠ None of this rule&apos;s actions change {editing.triggers.length > 1 ? 'any of its trigger conditions' : 'its trigger condition'}.
+            If that condition stays true, this rule will re-apply every time conditions are edited on that combatant.
+            Consider adding an action that removes or lowers the trigger condition.
+          </p>
+        )}
 
         <button
           className="btn-primary w-full"

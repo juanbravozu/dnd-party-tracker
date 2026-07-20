@@ -345,7 +345,7 @@ export default function InitiativeTracker({ session, characters, encounters, par
                     <ConditionSelector
                       active={entry.conditions}
                       library={library}
-                      onChange={conditions => updateEntry(entry.id, { conditions: applyConditionRules(conditions, rules) })}
+                      onChange={conditions => updateEntry(entry.id, { conditions: applyConditionRules(conditions, rules, library) })}
                     />
                   </div>
                 </div>

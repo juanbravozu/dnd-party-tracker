@@ -104,20 +104,28 @@ function evaluateTriggers(rule: ConditionRule, conditions: ActiveCondition[]): b
 
 // Each action either returns the same array reference (no-op) or a new array —
 // this reference equality is relied on by applyConditionRules to detect a no-change pass.
-function applyAction(action: ConditionEffectAction, conditions: ActiveCondition[]): ActiveCondition[] {
+// Level-changing actions are clamped to the target condition's maxLevel (when known): without
+// this, a rule like "IF Dread = 5 THEN +1 Exhaustion" that forgets to also clear Dread would
+// increment Exhaustion without bound — both within a single pass (up to maxIterations) and,
+// worse, again on every subsequent unrelated condition edit, since Dread never stops being 5.
+// Clamping makes `increment_level` a no-op once the target is already at its cap, so the
+// engine converges instead of re-compounding forever.
+function applyAction(action: ConditionEffectAction, conditions: ActiveCondition[], library: ConditionDefinition[]): ActiveCondition[] {
   const idx = conditions.findIndex(c => c.conditionId === action.conditionId)
+  const maxLevel = getConditionDef(action.conditionId, library)?.maxLevel
 
   switch (action.type) {
     case 'add': {
       if (idx >= 0) return conditions
-      return [...conditions, { conditionId: action.conditionId, level: action.level ?? 1 }]
+      const level = maxLevel !== undefined ? Math.min(action.level ?? 1, maxLevel) : action.level ?? 1
+      return [...conditions, { conditionId: action.conditionId, level }]
     }
     case 'remove': {
       if (idx < 0) return conditions
       return conditions.filter(c => c.conditionId !== action.conditionId)
     }
     case 'set_level': {
-      const level = action.level ?? 1
+      const level = maxLevel !== undefined ? Math.min(action.level ?? 1, maxLevel) : action.level ?? 1
       if (idx < 0) return [...conditions, { conditionId: action.conditionId, level }]
       if (conditions[idx].level === level) return conditions
       return conditions.map((c, i) => i === idx ? { ...c, level } : c)
@@ -125,7 +133,9 @@ function applyAction(action: ConditionEffectAction, conditions: ActiveCondition[
     case 'increment_level': {
       // Absent condition: add at level 1, matching "gain a level" semantics.
       if (idx < 0) return [...conditions, { conditionId: action.conditionId, level: 1 }]
-      const next = (conditions[idx].level ?? 1) + 1
+      const current = conditions[idx].level ?? 1
+      const next = maxLevel !== undefined ? Math.min(current + 1, maxLevel) : current + 1
+      if (next === current) return conditions
       return conditions.map((c, i) => i === idx ? { ...c, level: next } : c)
     }
     case 'decrement_level': {
@@ -140,10 +150,12 @@ function applyAction(action: ConditionEffectAction, conditions: ActiveCondition[
 // Iterative fixpoint: re-scan enabled rules top-to-bottom each pass, applying a
 // satisfied rule's actions sequentially against the running state. Repeats until a
 // full pass makes no change, or maxIterations is hit (safety cap for misconfigured
-// rules whose own actions never falsify their trigger, e.g. an unguarded increment).
+// rules whose own actions never falsify their trigger and whose target has no maxLevel
+// to clamp against — e.g. a rule referencing a since-deleted custom condition).
 export function applyConditionRules(
   conditions: ActiveCondition[],
   rules: ConditionRule[],
+  library: ConditionDefinition[],
   maxIterations = 10
 ): ActiveCondition[] {
   let current = conditions
@@ -154,7 +166,7 @@ export function applyConditionRules(
     for (const rule of enabledRules) {
       if (!evaluateTriggers(rule, current)) continue
       let next = current
-      for (const action of rule.actions) next = applyAction(action, next)
+      for (const action of rule.actions) next = applyAction(action, next, library)
       if (next !== current) {
         current = next
         changed = true
