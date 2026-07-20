@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createParty, getPartyByCode, getPartiesForUser } from '../lib/db'
 import { useAuth } from '../hooks/useAuth'
-import type { Party, Member } from '../types'
+import type { Party, Member, GameSystem } from '../types'
+import { SYSTEMS, partySystem } from '../types'
 import bcrypt from 'bcryptjs'
 
 function generateCode() { return Math.random().toString(36).substring(2, 8).toUpperCase() }
@@ -187,6 +188,7 @@ function Dashboard() {
   const [tab, setTab] = useState<'create' | 'join'>('join')
   const [partyName, setPartyName] = useState('')
   const [dmPassword, setDmPassword] = useState('')
+  const [system, setSystem] = useState<GameSystem>('dnd5e')
   const [joinCode, setJoinCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -204,7 +206,7 @@ function Dashboard() {
     try {
       const code = generateCode()
       const hash = await bcrypt.hash(dmPassword, 10)
-      await createParty({ name: partyName.trim(), code, dmPasswordHash: hash, createdAt: Date.now() })
+      await createParty({ name: partyName.trim(), code, dmPasswordHash: hash, system, createdAt: Date.now() })
       navigate(`/party/${code}/join`)
     } catch { setError('Failed to create party. Please try again.') }
     finally { setBusy(false) }
@@ -301,6 +303,9 @@ function Dashboard() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
+                      <span className={`font-display text-[10px] tracking-wide px-2 py-0.5 rounded-full border ${SYSTEMS[partySystem(party)].pill}`}>
+                        {SYSTEMS[partySystem(party)].name}
+                      </span>
                       <span className="font-mono text-xs text-ash-600 bg-obsidian-900 px-2 py-0.5 rounded">
                         {party.code}
                       </span>
@@ -347,6 +352,15 @@ function Dashboard() {
               <div>
                 <label className="label">Party Name</label>
                 <input className="input" placeholder="The Fellowship of the Ring" value={partyName} onChange={e => setPartyName(e.target.value)} />
+              </div>
+              <div>
+                <label className="label">Game System</label>
+                <select className="input" value={system} onChange={e => setSystem(e.target.value as GameSystem)}>
+                  {(Object.keys(SYSTEMS) as GameSystem[]).map(id => (
+                    <option key={id} value={id}>{SYSTEMS[id].name} — {SYSTEMS[id].tagline}</option>
+                  ))}
+                </select>
+                <p className="text-ash-600 text-xs mt-1">This can&apos;t be changed later — it sets the character sheets for the whole party.</p>
               </div>
               <div>
                 <label className="label">DM Password</label>

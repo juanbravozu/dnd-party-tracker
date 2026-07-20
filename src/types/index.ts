@@ -1,3 +1,52 @@
+// ─── Game Systems ───────────────────────────────────────────────────────────
+
+export type GameSystem = 'dnd5e' | 'cosmere'
+
+export interface SystemDefinition {
+  id: GameSystem
+  name: string
+  tagline: string
+  // Literal Tailwind class string for the system's badge/pill (JIT needs it literal here).
+  pill: string
+  // Labels for the universal Character fields as shown across DM/General/player views.
+  // The underlying numeric fields (hp/ac/speed/initiative/level) stay the same — only
+  // their labels change per system.
+  labels: {
+    hp: string
+    ac: string
+    speed: string
+    initiative: string
+    klass: string   // "Class" / "Path"
+    level: string   // "Level" / "Tier"
+  }
+}
+
+export const SYSTEMS: Record<GameSystem, SystemDefinition> = {
+  dnd5e: {
+    id: 'dnd5e',
+    name: 'D&D 5e',
+    tagline: 'Dungeons & Dragons 5th Edition',
+    pill: 'text-ember-400 bg-ember-500/10 border-ember-500/40',
+    labels: { hp: 'HP', ac: 'AC', speed: 'Speed', initiative: 'Initiative', klass: 'Class', level: 'Level' },
+  },
+  cosmere: {
+    id: 'cosmere',
+    name: 'Cosmere RPG',
+    tagline: 'Stormlight Archive',
+    pill: 'text-arcane-400 bg-arcane-500/10 border-arcane-500/40',
+    labels: { hp: 'Health', ac: 'Phys. Def', speed: 'Movement', initiative: 'Initiative', klass: 'Path', level: 'Level' },
+  },
+}
+
+// Missing `system` (legacy content) always resolves to D&D 5e.
+export function partySystem(p?: { system?: GameSystem } | null): GameSystem {
+  return p?.system ?? 'dnd5e'
+}
+
+export function characterSystem(c?: { system?: GameSystem } | null): GameSystem {
+  return c?.system ?? 'dnd5e'
+}
+
 // ─── Party & Members ────────────────────────────────────────────────────────
 
 export interface Party {
@@ -5,6 +54,7 @@ export interface Party {
   name: string
   code: string
   dmPasswordHash: string
+  system?: GameSystem   // absent ⇒ 'dnd5e' (legacy)
   createdAt: number
 }
 
@@ -101,10 +151,130 @@ export interface ClassEntry {
   hitDie: string
 }
 
+// ─── Cosmere RPG (Stormlight Archive) ────────────────────────────────────────
+
+export type CosmereAttrKey =
+  | 'strength' | 'speed' | 'intellect' | 'willpower' | 'awareness' | 'presence'
+
+export const COSMERE_ATTR_LABELS: Record<CosmereAttrKey, string> = {
+  strength: 'Strength', speed: 'Speed', intellect: 'Intellect',
+  willpower: 'Willpower', awareness: 'Awareness', presence: 'Presence',
+}
+
+// Attributes are organized into three paired groups.
+export const COSMERE_ATTR_GROUPS: { label: string; attrs: CosmereAttrKey[] }[] = [
+  { label: 'Physical', attrs: ['strength', 'speed'] },
+  { label: 'Cognitive', attrs: ['intellect', 'willpower'] },
+  { label: 'Spiritual', attrs: ['awareness', 'presence'] },
+]
+
+export type CosmereSkillKey =
+  | 'athletics' | 'heavyWeaponry'
+  | 'agility' | 'lightWeaponry' | 'stealth' | 'thievery'
+  | 'crafting' | 'deduction' | 'lore' | 'medicine'
+  | 'discipline' | 'intimidation'
+  | 'insight' | 'perception' | 'survival'
+  | 'deception' | 'leadership' | 'persuasion'
+
+export const COSMERE_SKILL_LABELS: Record<CosmereSkillKey, string> = {
+  athletics: 'Athletics', heavyWeaponry: 'Heavy Weaponry',
+  agility: 'Agility', lightWeaponry: 'Light Weaponry', stealth: 'Stealth', thievery: 'Thievery',
+  crafting: 'Crafting', deduction: 'Deduction', lore: 'Lore', medicine: 'Medicine',
+  discipline: 'Discipline', intimidation: 'Intimidation',
+  insight: 'Insight', perception: 'Perception', survival: 'Survival',
+  deception: 'Deception', leadership: 'Leadership', persuasion: 'Persuasion',
+}
+
+// Each skill is linked to one attribute (its bonus = attribute value + skill rank).
+export const COSMERE_SKILL_ATTR: Record<CosmereSkillKey, CosmereAttrKey> = {
+  athletics: 'strength', heavyWeaponry: 'strength',
+  agility: 'speed', lightWeaponry: 'speed', stealth: 'speed', thievery: 'speed',
+  crafting: 'intellect', deduction: 'intellect', lore: 'intellect', medicine: 'intellect',
+  discipline: 'willpower', intimidation: 'willpower',
+  insight: 'awareness', perception: 'awareness', survival: 'awareness',
+  deception: 'presence', leadership: 'presence', persuasion: 'presence',
+}
+
+export interface CosmereTalent {
+  id: string
+  name: string
+  source: string        // Heroic/Radiant Path, Ancestry, etc.
+  description: string
+}
+
+// A goal with a 3-step progress tracker (rendered like spell-slot pips).
+export interface CosmereGoal {
+  id: string
+  text: string
+  progress: number      // 0..3
+}
+
+export interface CosmereItem {
+  id: string
+  name: string          // only required field
+  category: string
+  amount: number
+  value: number         // in marks
+  weight: number
+}
+
+export interface CosmereData {
+  // Identity — Level lives on Character.level (more relevant than tier for play)
+  path: string          // Heroic Path — replaces "class"
+  ancestry: string      // replaces "race"
+  purpose: string
+  obstacle: string
+
+  // Core stats
+  attributes: Record<CosmereAttrKey, number>   // typically 0..8
+  skills: Record<CosmereSkillKey, number>      // ranks, typically 0..5
+  expertises: string[]                         // list of expertise names
+
+  // Defenses — physicalDefense = Character.ac (shared with DM combat tools)
+  cognitiveDefense: number
+  spiritualDefense: number
+  deflect: number
+
+  // Resources
+  focus: { current: number; max: number }
+  investiture: { current: number; max: number }
+  recoveryDie: string   // e.g. 'd6'
+  senses: number
+
+  // Lists
+  talents: CosmereTalent[]
+  goals: CosmereGoal[]
+  attacks: Attack[]     // reuses the shared Attack shape
+  inventory: CosmereItem[]
+  marks: number         // money
+}
+
+export function blankCosmereData(): CosmereData {
+  const zeroAttrs = Object.fromEntries(
+    (Object.keys(COSMERE_ATTR_LABELS) as CosmereAttrKey[]).map(k => [k, 0])
+  ) as Record<CosmereAttrKey, number>
+  const zeroSkills = Object.fromEntries(
+    (Object.keys(COSMERE_SKILL_LABELS) as CosmereSkillKey[]).map(k => [k, 0])
+  ) as Record<CosmereSkillKey, number>
+  return {
+    path: '', ancestry: '', purpose: '', obstacle: '',
+    attributes: zeroAttrs,
+    skills: zeroSkills,
+    expertises: [],
+    cognitiveDefense: 10, spiritualDefense: 10, deflect: 0,
+    focus: { current: 2, max: 2 },
+    investiture: { current: 0, max: 0 },
+    recoveryDie: 'd6', senses: 0,
+    talents: [], goals: [], attacks: [], inventory: [], marks: 0,
+  }
+}
+
 export interface Character {
   id: string
   userId: string
   partyId: string
+  system?: GameSystem          // absent ⇒ 'dnd5e' (legacy)
+  cosmere?: CosmereData        // present only for Cosmere characters
 
   // Identity
   name: string
@@ -372,10 +542,17 @@ export function formatModifier(mod: number): string {
   return mod >= 0 ? `+${mod}` : `${mod}`
 }
 
-export function blankCharacter(userId: string, partyId: string): Omit<Character, 'id'> {
+export function blankCharacter(
+  userId: string,
+  partyId: string,
+  system: GameSystem = 'dnd5e',
+): Omit<Character, 'id'> {
   const emptySlot = { max: 0, used: 0 }
-  return {
-    userId, partyId,
+  // Base carries the full D&D shape so every existing component keeps compiling;
+  // for Cosmere the unused 5e fields simply sit at their blank defaults while the
+  // Cosmere-specific data lives on `cosmere`.
+  const base: Omit<Character, 'id'> = {
+    userId, partyId, system,
     name: '', class: '', subclass: '', classes: [], race: '', background: '',
     alignment: '', level: 1, experiencePoints: 0,
     hp: { current: 0, max: 0, temp: 0 },
@@ -413,4 +590,15 @@ export function blankCharacter(userId: string, partyId: string): Omit<Character,
     notes: '', backstory: '',
     updatedAt: Date.now(),
   }
+
+  if (system === 'cosmere') {
+    return {
+      ...base,
+      // Cosmere-appropriate universal defaults (Physical Defense = ac, Movement = speed)
+      ac: 10, speed: 25, proficiencyBonus: 0, passivePerception: 0,
+      cosmere: blankCosmereData(),
+    }
+  }
+
+  return base
 }

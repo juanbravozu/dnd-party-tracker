@@ -1,5 +1,5 @@
 import type { ActiveCondition, Character, ConditionDefinition, ConditionRule, InitiativeEntry, Session } from '../../types'
-import { abilityModifier, formatModifier } from '../../types'
+import { abilityModifier, formatModifier, characterSystem } from '../../types'
 import { applyConditionRules } from '../../lib/conditions'
 import { updateSession } from '../../lib/db'
 import ConditionSelector from './ConditionSelector'
@@ -82,6 +82,8 @@ function CharacterCard({ character, conditions, library, onConditionsChange, onV
 }) {
   const { hp } = character
   const pct = hp.max > 0 ? (hp.current / hp.max) * 100 : 0
+  const system = characterSystem(character)
+  const cosmere = character.cosmere
 
   const wisScore = character.abilityScores.wis
   const wisMod = abilityModifier(wisScore)
@@ -95,7 +97,9 @@ function CharacterCard({ character, conditions, library, onConditionsChange, onV
         <div className="min-w-0">
           <p className="font-display text-sm text-ash-100 truncate">{character.name || 'Unnamed'}</p>
           <p className="text-ash-500 text-xs">
-            Level {character.level} {character.race} {character.class}
+            {system === 'cosmere'
+              ? `Level ${character.level} ${cosmere?.ancestry ?? ''} ${cosmere?.path ?? ''}`.trim()
+              : `Level ${character.level} ${character.race} ${character.class}`}
           </p>
         </div>
         <button
@@ -126,12 +130,21 @@ function CharacterCard({ character, conditions, library, onConditionsChange, onV
       </div>
 
       {/* Stats row */}
-      <div className="grid grid-cols-4 gap-1 text-center">
-        <MiniStat label="AC" value={character.ac} />
-        <MiniStat label="Pass. Perc" value={perception} />
-        <MiniStat label="Speed" value={`${character.speed}ft`} />
-        <MiniStat label="Initiative" value={formatModifier(abilityModifier(character.abilityScores.dex) + character.initiative)} />
-      </div>
+      {system === 'cosmere' ? (
+        <div className="grid grid-cols-4 gap-1 text-center">
+          <MiniStat label="Phys Def" value={character.ac} />
+          <MiniStat label="Cog Def" value={cosmere?.cognitiveDefense ?? 0} />
+          <MiniStat label="Spir Def" value={cosmere?.spiritualDefense ?? 0} />
+          <MiniStat label="Deflect" value={cosmere?.deflect ?? 0} />
+        </div>
+      ) : (
+        <div className="grid grid-cols-4 gap-1 text-center">
+          <MiniStat label="AC" value={character.ac} />
+          <MiniStat label="Pass. Perc" value={perception} />
+          <MiniStat label="Speed" value={`${character.speed}ft`} />
+          <MiniStat label="Initiative" value={formatModifier(abilityModifier(character.abilityScores.dex) + character.initiative)} />
+        </div>
+      )}
 
       {/* Conditions — editable directly from the party view */}
       <div className="mt-2 pt-2 border-t border-obsidian-700">
@@ -163,7 +176,7 @@ function CharacterCard({ character, conditions, library, onConditionsChange, onV
       )}
 
       {/* Spell slots quick view */}
-      {character.spellcastingAbility && (
+      {system === 'dnd5e' && character.spellcastingAbility && (
         <div className="mt-2 pt-2 border-t border-obsidian-700">
           <div className="flex gap-1.5 flex-wrap">
             {(['level1','level2','level3','level4','level5'] as const).map((lv, i) => {

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { getPartyByCode, joinParty, getMemberRecord, writeMembership } from '../lib/db'
 import { useAuth } from '../hooks/useAuth'
 import type { Party } from '../types'
+import { SYSTEMS, partySystem } from '../types'
 import bcrypt from 'bcryptjs'
 
 export default function JoinView() {
@@ -98,9 +99,14 @@ export default function JoinView() {
         <div className="text-center mb-8">
           <p className="text-ash-500 text-sm font-display tracking-widest uppercase mb-1">Joining</p>
           <h1 className="font-display text-3xl text-ash-100">{party.name}</h1>
-          <span className="inline-block mt-2 font-mono text-sm text-ash-500 bg-obsidian-800 px-3 py-1 rounded border border-obsidian-700">
-            {party.code}
-          </span>
+          <div className="flex items-center justify-center gap-2 mt-2">
+            <span className="font-mono text-sm text-ash-500 bg-obsidian-800 px-3 py-1 rounded border border-obsidian-700">
+              {party.code}
+            </span>
+            <span className={`font-display text-xs tracking-wide px-3 py-1 rounded-full border ${SYSTEMS[partySystem(party)].pill}`}>
+              {SYSTEMS[partySystem(party)].name}
+            </span>
+          </div>
         </div>
 
         <div className="card p-6 space-y-5">

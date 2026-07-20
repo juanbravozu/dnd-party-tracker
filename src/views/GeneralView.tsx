@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { PartyProvider, useParty } from '../hooks/useParty'
 import { getPartyByCode, subscribeCustomConditions } from '../lib/db'
 import type { Party, Character, InitiativeEntry, ActiveCondition, ConditionDefinition, CustomCondition } from '../types'
+import { SYSTEMS, partySystem, characterSystem } from '../types'
 import { mergeConditionLibrary, getConditionDef } from '../lib/conditions'
 import HpBar from '../components/shared/HpBar'
 
@@ -39,6 +40,7 @@ function GeneralDashboard({ party }: { party: Party }) {
   }, [partyId])
 
   const library = mergeConditionLibrary(customConditions)
+  const acLabel = SYSTEMS[partySystem(party)].labels.ac
 
   const visibleInitiative = session?.initiative.filter(e => e.visible) ?? []
   const isInCombat = session?.combatMode && visibleInitiative.length > 0
@@ -110,6 +112,7 @@ function GeneralDashboard({ party }: { party: Party }) {
                   compact={isInCombat}
                   conditions={initiativeEntry?.conditions ?? []}
                   library={library}
+                  acLabel={acLabel}
                 />
               )
             })}
@@ -133,6 +136,7 @@ function GeneralDashboard({ party }: { party: Party }) {
                   isActive={idx === session.currentTurn % visibleInitiative.length}
                   isCurrent={entry.id === visibleInitiative[session.currentTurn % visibleInitiative.length]?.id}
                   library={library}
+                  acLabel={acLabel}
                 />
               ))}
               {visibleInitiative.length === 0 && (
@@ -146,23 +150,28 @@ function GeneralDashboard({ party }: { party: Party }) {
   )
 }
 
-function CharacterCard({ character, compact, conditions = [], library }: {
+function CharacterCard({ character, compact, conditions = [], library, acLabel }: {
   character: Character
   compact: boolean
   conditions?: ActiveCondition[]
   library: ConditionDefinition[]
+  acLabel: string
   key?: React.Key
 }) {
   const { hp } = character
   const pct = hp.max > 0 ? (hp.current / hp.max) * 100 : 0
   const isDead = hp.current === 0
+  const cosmere = character.cosmere
+  const identity = characterSystem(character) === 'cosmere'
+    ? `${cosmere?.ancestry ?? ''} ${cosmere?.path ?? ''} ${character.level > 0 ? `· Lv ${character.level}` : ''}`.trim()
+    : `${character.race} ${character.class} ${character.level > 0 ? `· Lv ${character.level}` : ''}`.trim()
 
   return (
     <div className={`card p-4 transition-all duration-300 ${isDead ? 'border-crimson-800/60' : ''}`}>
       <div className="flex items-start justify-between mb-2">
         <div>
           <p className="font-display text-sm text-ash-100">{character.name || 'Unnamed'}</p>
-          <p className="text-ash-500 text-xs">{character.race} {character.class} {character.level > 0 ? `· Lv ${character.level}` : ''}</p>
+          <p className="text-ash-500 text-xs">{identity || '—'}</p>
         </div>
         {isDead && (
           <span className="text-crimson-500 font-display text-[10px] tracking-widest animate-pulse-slow">DOWN</span>
@@ -190,7 +199,7 @@ function CharacterCard({ character, compact, conditions = [], library }: {
 
       {/* Stats row */}
       <div className="flex gap-3 text-xs text-ash-500">
-        <span>AC <span className="text-ash-300 font-mono">{character.ac}</span></span>
+        <span>{acLabel} <span className="text-ash-300 font-mono">{character.ac}</span></span>
       </div>
 
       {/* Active conditions from DM */}
@@ -230,11 +239,12 @@ function CharacterCard({ character, compact, conditions = [], library }: {
   )
 }
 
-function InitiativeCard({ entry, isActive, library }: {
+function InitiativeCard({ entry, isActive, library, acLabel }: {
   entry: InitiativeEntry
   isActive: boolean
   isCurrent: boolean
   library: ConditionDefinition[]
+  acLabel: string
   key?: React.Key
 }) {
   const pct = entry.hp.max > 0 ? (entry.hp.current / entry.hp.max) * 100 : 0
@@ -260,7 +270,7 @@ function InitiativeCard({ entry, isActive, library }: {
             <span className={`font-display text-sm truncate ${isActive ? 'text-ash-100' : 'text-ash-300'}`}>
               {entry.name}
             </span>
-            <span className="text-ash-500 text-xs ml-2 flex-shrink-0">AC {entry.ac}</span>
+            <span className="text-ash-500 text-xs ml-2 flex-shrink-0">{acLabel} {entry.ac}</span>
           </div>
 
           {/* HP bar */}

@@ -4,7 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { PartyProvider, useParty } from '../hooks/useParty'
 import { getPartyByCode, subscribeMyCharacter, createCharacter, getOrCreateSession } from '../lib/db'
 import type { Character, Party } from '../types'
-import { blankCharacter } from '../types'
+import { blankCharacter, partySystem, characterSystem, SYSTEMS } from '../types'
 import CharacterHeader from '../components/player/CharacterHeader'
 import HpAdjuster from '../components/player/HpAdjuster'
 import DeathSaves from '../components/player/DeathSaves'
@@ -15,6 +15,13 @@ import AttacksTab from '../components/player/AttacksTab'
 import FeaturesTab from '../components/player/FeaturesTab'
 import AccountMenu from '../components/shared/AccountMenu'
 import NotesTab from '../components/player/NotesTab'
+import CosmereHeader from '../components/player/cosmere/CosmereHeader'
+import CosmereStatsTab from '../components/player/cosmere/CosmereStatsTab'
+import CosmereCombatTab from '../components/player/cosmere/CosmereCombatTab'
+import CosmereAttacksTab from '../components/player/cosmere/CosmereAttacksTab'
+import TalentsTab from '../components/player/cosmere/TalentsTab'
+import GoalsTab from '../components/player/cosmere/GoalsTab'
+import InventoryTab from '../components/player/cosmere/InventoryTab'
 
 export default function PlayerView() {
   const { code, userId: userIdParam } = useParams<{ code: string; userId: string }>()
@@ -62,7 +69,7 @@ export default function PlayerView() {
 function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
   const [character, setCharacter] = useState<Character | null | undefined>(undefined)
   const [creating, setCreating] = useState(false)
-  const [tab, setTab] = useState<'core' | 'combat' | 'attacks' | 'spells' | 'features' | 'notes'>('core')
+  const [tab, setTab] = useState<'core' | 'combat' | 'attacks' | 'spells' | 'features' | 'talents' | 'goals' | 'inventory' | 'notes'>('core')
 
   useEffect(() => {
     const unsub = subscribeMyCharacter(party.id, userId, setCharacter)
@@ -71,7 +78,7 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
 
   async function handleCreate() {
     setCreating(true)
-    await createCharacter(blankCharacter(userId, party.id))
+    await createCharacter(blankCharacter(userId, party.id, partySystem(party)))
     setCreating(false)
   }
 
@@ -92,14 +99,27 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
     )
   }
 
-  const tabs = [
-    { key: 'core', label: 'Stats' },
-    { key: 'combat', label: 'Combat' },
-    { key: 'attacks', label: 'Attacks' },
-    { key: 'spells', label: 'Spells' },
-    { key: 'features', label: 'Features' },
-    { key: 'notes', label: 'Notes' },
-  ] as const
+  const system = characterSystem(character)
+  const labels = SYSTEMS[system].labels
+
+  const tabs = (system === 'cosmere'
+    ? [
+        { key: 'core', label: 'Stats' },
+        { key: 'combat', label: 'Combat' },
+        { key: 'attacks', label: 'Attacks' },
+        { key: 'talents', label: 'Talents' },
+        { key: 'goals', label: 'Goals' },
+        { key: 'inventory', label: 'Inventory' },
+        { key: 'notes', label: 'Notes' },
+      ]
+    : [
+        { key: 'core', label: 'Stats' },
+        { key: 'combat', label: 'Combat' },
+        { key: 'attacks', label: 'Attacks' },
+        { key: 'spells', label: 'Spells' },
+        { key: 'features', label: 'Features' },
+        { key: 'notes', label: 'Notes' },
+      ]) as { key: typeof tab; label: string }[]
 
   return (
     <div className="min-h-screen bg-obsidian-950">
@@ -111,7 +131,11 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
             <p className="font-display text-sm text-ash-200">{character.name || 'New Character'}</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-ash-500 text-xs font-display">Level {character.level} {character.class || 'Adventurer'}</span>
+            <span className="text-ash-500 text-xs font-display">
+              {system === 'cosmere'
+                ? `${labels.level} ${character.level} ${character.cosmere?.path || 'Radiant'}`
+                : `${labels.level} ${character.level} ${character.class || 'Adventurer'}`}
+            </span>
             <a href={`/party/${party.code}/general`} target="_blank" rel="noreferrer" className="btn-ghost text-xs">
               General View ↗
             </a>
@@ -122,12 +146,14 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
 
       <div className="max-w-3xl mx-auto px-4 py-5 space-y-5">
         {/* Character identity */}
-        <CharacterHeader character={character} />
+        {system === 'cosmere'
+          ? <CosmereHeader character={character} />
+          : <CharacterHeader character={character} />}
 
-        {/* HP + Death Saves */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* HP + Death Saves (death saves are D&D-only) */}
+        <div className={`grid grid-cols-1 gap-4 ${system === 'cosmere' ? '' : 'md:grid-cols-2'}`}>
           <HpAdjuster character={character} />
-          <DeathSaves character={character} />
+          {system !== 'cosmere' && <DeathSaves character={character} />}
         </div>
 
         {/* Tabs */}
@@ -144,12 +170,26 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
             ))}
           </div>
           <div className="p-4">
-            {tab === 'core'     && <CoreStatsTab character={character} />}
-            {tab === 'combat'   && <CombatTab character={character} />}
-            {tab === 'attacks'  && <AttacksTab character={character} />}
-            {tab === 'spells'   && <SpellsTab character={character} />}
-            {tab === 'features' && <FeaturesTab character={character} />}
-            {tab === 'notes'    && <NotesTab character={character} />}
+            {system === 'cosmere' ? (
+              <>
+                {tab === 'core'      && <CosmereStatsTab character={character} />}
+                {tab === 'combat'    && <CosmereCombatTab character={character} />}
+                {tab === 'attacks'   && <CosmereAttacksTab character={character} />}
+                {tab === 'talents'   && <TalentsTab character={character} />}
+                {tab === 'goals'     && <GoalsTab character={character} />}
+                {tab === 'inventory' && <InventoryTab character={character} />}
+                {tab === 'notes'     && <NotesTab character={character} />}
+              </>
+            ) : (
+              <>
+                {tab === 'core'     && <CoreStatsTab character={character} />}
+                {tab === 'combat'   && <CombatTab character={character} />}
+                {tab === 'attacks'  && <AttacksTab character={character} />}
+                {tab === 'spells'   && <SpellsTab character={character} />}
+                {tab === 'features' && <FeaturesTab character={character} />}
+                {tab === 'notes'    && <NotesTab character={character} />}
+              </>
+            )}
           </div>
         </div>
       </div>

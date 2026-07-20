@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { PartyProvider, useParty } from '../hooks/useParty'
 import { getPartyByCode, getOrCreateSession, updateSession, subscribeEncounters, subscribeCustomConditions, subscribeConditionRules } from '../lib/db'
 import type { Character, Party, Encounter, CustomCondition, ConditionRule } from '../types'
+import { characterSystem } from '../types'
 import { mergeConditionLibrary } from '../lib/conditions'
 import PartyOverview from '../components/dm/PartyOverview'
 import InitiativeTracker from '../components/dm/InitiativeTracker'
@@ -16,6 +17,13 @@ import SpellsTab from '../components/player/SpellsTab'
 import AttacksTab from '../components/player/AttacksTab'
 import FeaturesTab from '../components/player/FeaturesTab'
 import NotesTab from '../components/player/NotesTab'
+import CosmereHeader from '../components/player/cosmere/CosmereHeader'
+import CosmereStatsTab from '../components/player/cosmere/CosmereStatsTab'
+import CosmereCombatTab from '../components/player/cosmere/CosmereCombatTab'
+import CosmereAttacksTab from '../components/player/cosmere/CosmereAttacksTab'
+import TalentsTab from '../components/player/cosmere/TalentsTab'
+import GoalsTab from '../components/player/cosmere/GoalsTab'
+import InventoryTab from '../components/player/cosmere/InventoryTab'
 import AccountMenu from '../components/shared/AccountMenu'
 import NotesList from '../components/notes/NotesList'
 
@@ -56,7 +64,7 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
   const [conditionRules, setConditionRules] = useState<ConditionRule[]>([])
   const [panel, setPanel] = useState<'overview' | 'initiative' | 'encounters' | 'conditions' | 'notes'>('overview')
   const [sheetChar, setSheetChar] = useState<Character | null>(null)
-  const [sheetTab, setSheetTab] = useState<'core' | 'combat' | 'attacks' | 'spells' | 'features' | 'notes'>('core')
+  const [sheetTab, setSheetTab] = useState<'core' | 'combat' | 'attacks' | 'spells' | 'features' | 'talents' | 'goals' | 'inventory' | 'notes'>('core')
   const [dmMessage, setDmMessage] = useState(session?.dmMessage ?? '')
   const [messageVisible, setMessageVisible] = useState(session?.dmMessageVisible ?? false)
 
@@ -123,14 +131,28 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
     { key: 'notes', label: 'My Notes' },
   ] as const
 
-  const sheetTabs = [
-    { key: 'core', label: 'Stats' },
-    { key: 'combat', label: 'Combat' },
-    { key: 'attacks', label: 'Attacks' },
-    { key: 'spells', label: 'Spells' },
-    { key: 'features', label: 'Features' },
-    { key: 'notes', label: 'Notes' },
-  ] as const
+  // Tab set for the character-sheet modal, chosen by the viewed character's system.
+  type SheetTabKey = 'core' | 'combat' | 'attacks' | 'spells' | 'features' | 'talents' | 'goals' | 'inventory' | 'notes'
+  function sheetTabsFor(c: Character): { key: SheetTabKey; label: string }[] {
+    return characterSystem(c) === 'cosmere'
+      ? [
+          { key: 'core', label: 'Stats' },
+          { key: 'combat', label: 'Combat' },
+          { key: 'attacks', label: 'Attacks' },
+          { key: 'talents', label: 'Talents' },
+          { key: 'goals', label: 'Goals' },
+          { key: 'inventory', label: 'Inventory' },
+          { key: 'notes', label: 'Notes' },
+        ]
+      : [
+          { key: 'core', label: 'Stats' },
+          { key: 'combat', label: 'Combat' },
+          { key: 'attacks', label: 'Attacks' },
+          { key: 'spells', label: 'Spells' },
+          { key: 'features', label: 'Features' },
+          { key: 'notes', label: 'Notes' },
+        ]
+  }
 
   return (
     <div className="min-h-screen bg-obsidian-950">
@@ -269,15 +291,21 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
             <div className="space-y-4">
               {(() => {
                 const live = characters.find(c => c.id === sheetChar.id) ?? sheetChar
+                const system = characterSystem(live)
+                const tabs = sheetTabsFor(live)
+                // Guard against a stale tab key not present in this system's tab set.
+                const activeTab = tabs.some(t => t.key === sheetTab) ? sheetTab : 'core'
                 return (
                   <>
-                    <CharacterHeader character={live} readonly />
+                    {system === 'cosmere'
+                      ? <CosmereHeader character={live} readonly />
+                      : <CharacterHeader character={live} readonly />}
                     <div className="card">
                       <div className="flex border-b border-obsidian-700 overflow-x-auto">
-                        {sheetTabs.map(t => (
+                        {tabs.map(t => (
                           <button
                             key={t.key}
-                            className={`tab whitespace-nowrap ${sheetTab === t.key ? 'tab-active' : ''}`}
+                            className={`tab whitespace-nowrap ${activeTab === t.key ? 'tab-active' : ''}`}
                             onClick={() => setSheetTab(t.key)}
                           >
                             {t.label}
@@ -285,12 +313,26 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
                         ))}
                       </div>
                       <div className="p-4">
-                        {sheetTab === 'core'     && <CoreStatsTab character={live} readonly />}
-                        {sheetTab === 'combat'   && <CombatTab character={live} readonly />}
-                        {sheetTab === 'attacks'  && <AttacksTab character={live} readonly />}
-                        {sheetTab === 'spells'   && <SpellsTab character={live} readonly />}
-                        {sheetTab === 'features' && <FeaturesTab character={live} readonly />}
-                        {sheetTab === 'notes'    && <NotesTab character={live} readonly />}
+                        {system === 'cosmere' ? (
+                          <>
+                            {activeTab === 'core'      && <CosmereStatsTab character={live} readonly />}
+                            {activeTab === 'combat'    && <CosmereCombatTab character={live} readonly />}
+                            {activeTab === 'attacks'   && <CosmereAttacksTab character={live} readonly />}
+                            {activeTab === 'talents'   && <TalentsTab character={live} readonly />}
+                            {activeTab === 'goals'     && <GoalsTab character={live} readonly />}
+                            {activeTab === 'inventory' && <InventoryTab character={live} readonly />}
+                            {activeTab === 'notes'     && <NotesTab character={live} readonly />}
+                          </>
+                        ) : (
+                          <>
+                            {activeTab === 'core'     && <CoreStatsTab character={live} readonly />}
+                            {activeTab === 'combat'   && <CombatTab character={live} readonly />}
+                            {activeTab === 'attacks'  && <AttacksTab character={live} readonly />}
+                            {activeTab === 'spells'   && <SpellsTab character={live} readonly />}
+                            {activeTab === 'features' && <FeaturesTab character={live} readonly />}
+                            {activeTab === 'notes'    && <NotesTab character={live} readonly />}
+                          </>
+                        )}
                       </div>
                     </div>
                   </>
