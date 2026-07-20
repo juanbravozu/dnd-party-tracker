@@ -1,6 +1,8 @@
-# Tavern — D&D 5e Companion
+# Tavern — TTRPG Companion
 
-A real-time D&D 5e companion web app for groups. Players manage character sheets on their phones, the DM runs encounters and shares maps, and a shared General View displays live HP and initiative on a table screen.
+A real-time tabletop-RPG companion web app for groups. Players manage character sheets on their phones, the DM runs encounters and shares maps, and a shared General View displays live HP and initiative on a table screen.
+
+**Multi-system:** each party is created under a game system (`dnd5e` or `cosmere`). Character sheets render system-specific stats/tabs; the DM's shared tools (initiative, HP, maps, conditions, encounters) are system-agnostic. See the "Multi-system support" design decision below and `ARCHITECTURE.md` for the full model.
 
 ## Tech Stack
 
@@ -57,16 +59,24 @@ src/
     │   ├── MarkdownEditor.tsx       # Textarea + formatting toolbar + edit/preview toggle
     │   ├── MarkdownRenderer.tsx     # Zero-dependency markdown → HTML parser
     │   └── NotesList.tsx            # Entry list with sort, delete confirmation, inline editor
-    ├── player/
+    ├── player/                     # D&D 5e sheet tabs (also reused readonly in the DM modal)
     │   ├── AttacksTab.tsx           # Attack list with stable form state
     │   ├── CharacterHeader.tsx      # Name, class (multiclass), race, alignment, XP
     │   ├── CombatTab.tsx            # AC, speed, initiative, hit dice
     │   ├── CoreStatsTab.tsx         # Ability scores, saving throws, skills
     │   ├── DeathSaves.tsx           # Death save tracker (shown only at 0 HP)
     │   ├── FeaturesTab.tsx          # Features/traits, equipment, currency
-    │   ├── HpAdjuster.tsx           # HP bar + damage/heal/temp HP adjuster
-    │   ├── NotesTab.tsx             # Private notes (NotesList) + backstory field
-    │   └── SpellsTab.tsx            # Spell slots + full spell list with school/level filtering
+    │   ├── HpAdjuster.tsx           # HP bar + damage/heal/temp HP adjuster (system-agnostic, reused by Cosmere)
+    │   ├── NotesTab.tsx             # Private notes (NotesList) + backstory field (system-agnostic, reused by Cosmere)
+    │   ├── SpellsTab.tsx            # Spell slots + full spell list with school/level filtering
+    │   └── cosmere/                 # Cosmere RPG sheet tabs (rendered when characterSystem() === 'cosmere')
+    │       ├── CosmereHeader.tsx        # Name, Path, Ancestry, Level, Purpose, Obstacle
+    │       ├── CosmereStatsTab.tsx      # Expertises list, attributes (3 pairs), attribute-linked skills
+    │       ├── CosmereCombatTab.tsx     # Phys/Cog/Spir Defense + Deflect, Movement, Senses, Recovery die, Focus/Investiture
+    │       ├── CosmereAttacksTab.tsx    # Attack list (reuses the Attack shape), stored on cosmere.attacks
+    │       ├── TalentsTab.tsx           # Path/ancestry talents (Feature-style expandable list)
+    │       ├── GoalsTab.tsx             # Goals, each with a 3-step progress tracker (spell-slot-style pips)
+    │       └── InventoryTab.tsx         # Item list (name/category/amount/value/weight) + Marks (money)
     └── shared/
         ├── AccountMenu.tsx          # Avatar dropdown — account info, My Parties, sign out
         └── HpBar.tsx                # Reusable HP bar component
@@ -87,12 +97,13 @@ src/
 
 ```
 parties/{partyId}
-  ├── name, code (6-char uppercase), dmPasswordHash, createdAt
+  ├── name, code (6-char uppercase), dmPasswordHash, system? ('dnd5e'|'cosmere'), createdAt
   └── members/{userId}
         └── role ('dm'|'player'), displayName, joinedAt
 
 characters/{characterId}            ← top-level, NOT subcollection
   └── (full Character shape — see types/index.ts)
+      system? ('dnd5e'|'cosmere'), cosmere? (CosmereData — present only for Cosmere characters)
 
 sessions/{partyId}                  ← one per party, keyed by partyId
   ├── active, combatMode, currentTurn, round
@@ -128,6 +139,14 @@ maps/{partyId}/{imageId}.{ext}
 CORS must be configured on the bucket for localhost and production domains via `gsutil cors set cors.json gs://your-bucket`. See README for the cors.json format.
 
 ## Key Design Decisions
+
+**Multi-system support (`dnd5e` | `cosmere`)** — A party is created under a `GameSystem`, fixed for its lifetime. The full model is documented in `ARCHITECTURE.md`; the essentials:
+  - **Universal-fields contract.** The DM's combat tools (`InitiativeTracker`, the HP-sync effect in `DMView`, `GeneralView`, `PartyOverview`) read only a small numeric subset of `Character`: `name`, `hp {current,max,temp}`, `ac`, `initiative`, `speed`, `level`. Every system keeps these populated, so those tools need **no per-system branching** — only labels change (from the `SYSTEMS` registry in `types/index.ts`). For Cosmere, Health→`hp`, Physical Defense→`ac`, Movement→`speed`, Level→`level`, so a Cosmere character's numbers flow through the DM tools unchanged.
+  - **System-specific stats live in a sub-object.** All existing D&D fields stay on `Character` as-is; Cosmere-only data lives on optional `character.cosmere: CosmereData` (attributes, skills, the other two Defenses, Deflect, Focus/Investiture, talents, goals, inventory, attacks, etc.). Cosmere characters carry harmless blank D&D defaults for the unused 5e fields — this avoids making dozens of fields optional and breaking every existing component.
+  - **Legacy = D&D, with no migration.** Missing `system` always resolves to `'dnd5e'` via `partySystem()` / `characterSystem()` (in `types/index.ts`). Never read `party.system` / `character.system` directly for logic — use these helpers so legacy docs keep working.
+  - **Rendering branches on system, not the DM.** `PlayerView` and the `DMView` sheet modal pick the tab set + components from `characterSystem(character)`; the D&D tabs live in `components/player/`, the Cosmere tabs in `components/player/cosmere/`. `HpAdjuster` and `NotesTab` are system-agnostic and shared. Cosmere components read `{ ...blankCosmereData(), ...character.cosmere }` so partial/legacy Cosmere docs never trigger controlled-input warnings.
+  - **`blankCharacter(userId, partyId, system)`** builds the D&D base and, for Cosmere, attaches `blankCosmereData()` and Cosmere-appropriate universal defaults. Pass the party's system in (via `partySystem(party)`) when creating a character.
+  - **`SYSTEMS[id].pill`** is the one source of truth for the system badge's Tailwind classes (used in `Landing` dashboard + `JoinView`). Like condition color swatches, it must stay a literal class string for Tailwind's JIT.
 
 **Coordinate system for map drawings** — All stroke points are stored as 0–1 fractions of canvas dimensions, not pixels. This means drawings render identically on any screen size. Multiply by `canvas.width` / `canvas.height` when drawing.
 
@@ -223,6 +242,13 @@ Features discussed but not yet implemented:
 1. Create `src/components/player/NewTab.tsx`
 2. Add it to the tab array and render in `PlayerView.tsx`
 3. Add it to the DM character sheet modal in `DMView.tsx` (readonly prop)
+
+**Adding a new game system:**
+1. Add its id to the `GameSystem` union and an entry to the `SYSTEMS` registry (labels + `pill`) in `src/types/index.ts`.
+2. Define its data shape (e.g. a `FooData` interface + `blankFooData()`), add it as an optional field on `Character`, and branch `blankCharacter()` on the new id.
+3. Build its sheet tabs under `src/components/player/<system>/`, keeping the universal fields (`hp`/`ac`/`initiative`/`speed`/`level`) populated so the DM tools keep working.
+4. Branch the tab set + components on `characterSystem()` in both `PlayerView.tsx` and the `DMView` sheet modal; relabel the system-specific stat blocks in `PartyOverview.tsx` / `GeneralView.tsx` via `SYSTEMS[...].labels`.
+5. Add the system to the Create Party `<select>` in `Landing.tsx`. See `ARCHITECTURE.md`.
 
 **Adding a new Firestore collection:**
 1. Add the interface to `src/types/index.ts`

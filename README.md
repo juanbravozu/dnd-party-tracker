@@ -1,6 +1,8 @@
-# Tavern — D&D 5e Companion
+# Tavern — TTRPG Companion
 
-A real-time D&D 5e companion app for your group. Built with Vite + React + TypeScript + Firebase.
+A real-time tabletop RPG companion app for your group. Built with Vite + React + TypeScript + Firebase.
+
+Tavern is **multi-system**: each party is created under a game system, and the character sheets adapt to it. Two systems ship today — **D&D 5e** and the **Cosmere RPG** (Stormlight Archive) — while the DM's shared tools (initiative, HP tracking, maps, conditions, encounters) work identically across both. See [ARCHITECTURE.md](ARCHITECTURE.md) for how systems are modeled.
 
 ---
 
@@ -62,22 +64,37 @@ Deploy the `dist/` folder to Firebase Hosting, Vercel, Netlify, or any static ho
 
 ### Flow
 
-1. **DM creates a party** at `/` with a name and password → gets a 6-character code (e.g. `XK9Q2A`)
-2. **Players join** by entering the code at `/` → directed to `/party/XK9Q2A/join` → choose "Player"
+1. **DM creates a party** at `/` with a name, **game system**, and password → gets a 6-character code (e.g. `XK9Q2A`). The system is fixed for the life of the party.
+2. **Players join** by entering the code at `/` → directed to `/party/XK9Q2A/join` → choose "Player". The join screen shows a colored pill with the party's system.
 3. **DM accesses dashboard** by joining with their code and choosing "Dungeon Master" + password
 4. **General View** is opened on a shared screen (TV, tablet, etc.) at `/party/XK9Q2A/general` — no login needed, just read-only display
 
 ### Character Sheet Tabs
 
+The sheet renders the tab set for the party's system.
+
+**D&D 5e**
 - **Stats** — Ability scores, saving throws, skills with proficiency/expertise
-- **Combat** — AC, speed, initiative, hit dice, attacks
+- **Combat** — AC, speed, initiative, hit dice
+- **Attacks** — Weapon/attack list
 - **Spells** — Spell slots per level with used/remaining tracking
 - **Features** — Class features, racial traits, feats
-- **Notes** — Session notes + backstory
+- **Notes** — Private notes + backstory
+
+**Cosmere RPG**
+- **Stats** — Expertises, the six attributes (Physical/Cognitive/Spiritual pairs), and attribute-linked skills
+- **Combat** — Physical/Cognitive/Spiritual Defense, Deflect, Movement, Senses, Recovery die, Focus & Investiture pools
+- **Attacks** — Attack list (name, bonus, dice, damage type, notes)
+- **Talents** — Path/ancestry talents
+- **Goals** — Individual goals, each with a 3-step progress tracker
+- **Inventory** — Item list (name, category, amount, value, weight) + Marks (money)
+- **Notes** — Private notes + backstory
+
+> **Universal fields.** Regardless of system, every character keeps numeric `hp`, `ac`, `initiative`, `speed`, and `level` — these are what the DM's combat tools read. In Cosmere they're relabeled (Health, Physical Defense, Movement, Level) but stored on the same fields, so initiative and HP tracking work without any system-specific branching.
 
 ### DM Dashboard
 
-- **Party panel** — Live HP bars, AC, passive perception, spell slots at a glance for all characters
+- **Party panel** — Live HP bars and at-a-glance stats for all characters, with labels that follow the party's system (e.g. AC / passive perception / spell slots for D&D; the three Defenses + Deflect for Cosmere)
 - **Initiative tracker** — Add players (one click), add creatures manually, load pre-built encounters; next/prev turn buttons, condition tags per combatant, visibility toggle for creatures (hidden from General View until revealed)
 - **Encounters** — Build fights ahead of time with creature stats, load them all at once into the tracker
 
@@ -92,37 +109,31 @@ All state changes (HP updates, initiative changes, DM messages) propagate instan
 ```
 src/
 ├── components/
-│   ├── dm/
-│   │   ├── ConditionSelector.tsx
-│   │   ├── EncounterManager.tsx
-│   │   ├── InitiativeTracker.tsx
-│   │   └── PartyOverview.tsx
-│   ├── player/
-│   │   ├── CharacterHeader.tsx
-│   │   ├── CombatTab.tsx
-│   │   ├── CoreStatsTab.tsx
-│   │   ├── DeathSaves.tsx
-│   │   ├── FeaturesTab.tsx
-│   │   ├── HpAdjuster.tsx
-│   │   ├── NotesTab.tsx
-│   │   └── SpellsTab.tsx
-│   └── shared/
-│       └── HpBar.tsx
+│   ├── dm/                     # DM-only panels (initiative, conditions, encounters, party overview)
+│   ├── player/                 # D&D 5e character-sheet tabs
+│   │   └── cosmere/            # Cosmere RPG character-sheet tabs (Header, Stats, Combat, Attacks, Talents, Goals, Inventory)
+│   ├── map/                    # Shared map canvas + DM toolbar
+│   ├── notes/                  # Markdown editor/renderer + notes list
+│   └── shared/                 # HpBar, AccountMenu
 ├── hooks/
 │   ├── useAuth.tsx
 │   └── useParty.tsx
 ├── lib/
-│   ├── db.ts
-│   └── firebase.ts
+│   ├── db.ts                   # All Firestore reads/writes
+│   ├── firebase.ts
+│   └── conditions.ts           # Condition library + effect-rule engine
 ├── types/
-│   └── index.ts
+│   └── index.ts                # All types, the SYSTEMS registry, and system helpers
 ├── views/
 │   ├── DMView.tsx
 │   ├── GeneralView.tsx
 │   ├── JoinView.tsx
 │   ├── Landing.tsx
+│   ├── MapView.tsx
 │   └── PlayerView.tsx
 ├── App.tsx
 ├── index.css
 └── main.tsx
 ```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full data model, the multi-system design, and the real-time sync approach.
