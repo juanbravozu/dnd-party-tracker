@@ -238,6 +238,8 @@ Features discussed but not yet implemented:
 
 ## Common Patterns
 
+**Any change or addition must also update relevant documentation files: README.md, CLAUDE.md and ARCHITECTURE.md**
+
 **Adding a new character sheet tab:**
 1. Create `src/components/player/NewTab.tsx`
 2. Add it to the tab array and render in `PlayerView.tsx`
