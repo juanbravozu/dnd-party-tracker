@@ -1,5 +1,6 @@
 import type { Character } from '../../types'
 import { updateCharacter } from '../../lib/db'
+import NumInput from '../shared/NumInput'
 
 interface Props { character: Character; readonly?: boolean }
 
@@ -23,10 +24,8 @@ export default function CombatTab({ character, readonly = false }: Props) {
 function QuickStat({ label, value, field, character, readonly, suffix = '', signed = false }: {
   label: string; value: number; field: keyof Character; character: Character; readonly: boolean; suffix?: string; signed?: boolean
 }) {
-  async function update(v: string) {
+  async function update(n: number) {
     if (readonly) return
-    const n = parseInt(v)
-    if (isNaN(n)) return
     await updateCharacter(character.id, { [field]: n } as Partial<Character>)
   }
 
@@ -36,11 +35,10 @@ function QuickStat({ label, value, field, character, readonly, suffix = '', sign
       {readonly ? (
         <p className="stat-value text-2xl mt-1">{signed && value >= 0 ? '+' : ''}{value}{suffix}</p>
       ) : (
-        <input
+        <NumInput
           className="w-16 bg-transparent text-center font-mono text-2xl text-ash-100 border-b border-obsidian-600 focus:border-ember-500 outline-none mt-1"
-          type="number"
           value={value}
-          onChange={e => update(e.target.value)}
+          onCommit={update}
         />
       )}
     </div>
@@ -64,14 +62,14 @@ function HitDice({ character, readonly }: Props) {
     })
   }
 
-  async function updateField(field: 'total' | 'die', value: string) {
+  async function updateTotal(n: number) {
     if (readonly) return
-    if (field === 'total') {
-      const n = parseInt(value)
-      if (!isNaN(n)) await updateCharacter(character.id, { hitDice: { ...hitDice, total: n, remaining: Math.min(hitDice.remaining, n) } })
-    } else {
-      await updateCharacter(character.id, { hitDice: { ...hitDice, die: value } })
-    }
+    await updateCharacter(character.id, { hitDice: { ...hitDice, total: n, remaining: Math.min(hitDice.remaining, n) } })
+  }
+
+  async function updateDie(value: string) {
+    if (readonly) return
+    await updateCharacter(character.id, { hitDice: { ...hitDice, die: value } })
   }
 
   return (
@@ -86,17 +84,16 @@ function HitDice({ character, readonly }: Props) {
           <span className="text-ash-400 font-mono">{hitDice.die}</span>
         ) : (
           <div className="flex gap-2 items-center">
-            <input
+            <NumInput
               className="w-12 input text-center font-mono"
-              type="number"
               value={hitDice.total}
               min={1}
-              onChange={e => updateField('total', e.target.value)}
+              onCommit={updateTotal}
             />
             <select
               className="input w-20 font-mono"
               value={hitDice.die}
-              onChange={e => updateField('die', e.target.value)}
+              onChange={e => updateDie(e.target.value)}
             >
               {['d4','d6','d8','d10','d12'].map(d => <option key={d} value={d}>{d}</option>)}
             </select>

@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import type { Character, AbilityKey, SkillKey } from '../../types'
 import { ABILITY_LABELS, SKILL_LABELS, SKILL_ABILITY, abilityModifier, formatModifier } from '../../types'
 import { updateCharacter } from '../../lib/db'
+import NumInput from '../shared/NumInput'
 
 interface Props { character: Character; readonly?: boolean }
 
@@ -14,43 +14,6 @@ export default function CoreStatsTab({ character, readonly = false }: Props) {
         <SkillsPanel character={character} readonly={readonly} />
       </div>
     </div>
-  )
-}
-
-// Controlled number input that allows an empty intermediate state while typing
-function NumInput({ value, min = 1, max = 30, className, onCommit }: {
-  value: number
-  min?: number
-  max?: number
-  className?: string
-  onCommit: (n: number) => void
-}) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const displayed = draft !== null ? draft : String(value)
-
-  return (
-    <input
-      className={className}
-      type="number"
-      inputMode="numeric"
-      min={min}
-      max={max}
-      value={displayed}
-      onChange={e => setDraft(e.target.value)}
-      onBlur={() => {
-        const n = parseInt(draft ?? '')
-        setDraft(null)
-        if (!isNaN(n)) onCommit(Math.min(max, Math.max(min, n)))
-      }}
-      onKeyDown={e => {
-        if (e.key === 'Enter') {
-          const n = parseInt(draft ?? '')
-          setDraft(null)
-          if (!isNaN(n)) onCommit(Math.min(max, Math.max(min, n)))
-          ;(e.target as HTMLInputElement).blur()
-        }
-      }}
-    />
   )
 }
 

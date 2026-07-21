@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Character, AbilityKey, Spell, SpellSchool } from '../../types'
 import { ABILITY_LABELS, formatModifier } from '../../types'
 import { updateCharacter } from '../../lib/db'
+import NumInput from '../shared/NumInput'
 
 interface Props { character: Character; readonly?: boolean }
 
@@ -70,10 +71,10 @@ function SpellcastingHeader({ character, readonly }: Props) {
           {readonly ? (
             <p className="stat-value">{character.spellSaveDC || '—'}</p>
           ) : (
-            <input
+            <NumInput
               className="w-14 bg-transparent text-center font-mono text-xl text-ash-100 border-b border-obsidian-600 focus:border-ember-500 outline-none"
-              type="number" value={character.spellSaveDC}
-              onChange={e => update('spellSaveDC', parseInt(e.target.value) || 0)}
+              value={character.spellSaveDC}
+              onCommit={n => update('spellSaveDC', n)}
             />
           )}
         </div>
@@ -82,10 +83,10 @@ function SpellcastingHeader({ character, readonly }: Props) {
           {readonly ? (
             <p className="stat-value">{formatModifier(character.spellAttackBonus)}</p>
           ) : (
-            <input
+            <NumInput
               className="w-14 bg-transparent text-center font-mono text-xl text-ash-100 border-b border-obsidian-600 focus:border-ember-500 outline-none"
-              type="number" value={character.spellAttackBonus}
-              onChange={e => update('spellAttackBonus', parseInt(e.target.value) || 0)}
+              value={character.spellAttackBonus}
+              onCommit={n => update('spellAttackBonus', n)}
             />
           )}
         </div>
@@ -104,9 +105,8 @@ function SpellSlots({ character, readonly }: Props) {
     })
   }
 
-  async function updateSlotMax(level: SlotLevel, value: string) {
+  async function updateSlotMax(level: SlotLevel, n: number) {
     if (readonly) return
-    const n = Math.min(9, Math.max(0, parseInt(value) || 0))
     const slot = character.spellSlots[level]
     await updateCharacter(character.id, {
       spellSlots: { ...character.spellSlots, [level]: { max: n, used: Math.min(slot.used, n) } },
@@ -155,11 +155,11 @@ function SpellSlots({ character, readonly }: Props) {
                 )}
               </div>
               {!readonly && (
-                <input
+                <NumInput
                   className="w-12 input text-center font-mono text-sm"
-                  type="number" min={0} max={9}
+                  min={0} max={9}
                   value={slot.max}
-                  onChange={e => updateSlotMax(level, e.target.value)}
+                  onCommit={n => updateSlotMax(level, n)}
                   title="Max 9 slots"
                 />
               )}

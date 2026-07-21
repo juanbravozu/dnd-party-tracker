@@ -5,3 +5,4 @@ dist
 build
 firebase-debug.log
 .firebase
+.claude

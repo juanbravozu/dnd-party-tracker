@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Character, Feature } from '../../types'
 import { updateCharacter } from '../../lib/db'
+import NumInput from '../shared/NumInput'
 
 interface Props { character: Character; readonly?: boolean }
 
@@ -25,9 +26,8 @@ function CurrencyPanel({ character, readonly }: Props) {
     { key: 'pp', label: 'PP', color: 'text-arcane-400' },
   ]
 
-  async function update(key: keyof typeof character.currency, value: string) {
+  async function update(key: keyof typeof character.currency, n: number) {
     if (readonly) return
-    const n = parseInt(value) || 0
     await updateCharacter(character.id, { currency: { ...character.currency, [key]: n } })
   }
 
@@ -41,11 +41,11 @@ function CurrencyPanel({ character, readonly }: Props) {
             {readonly ? (
               <p className="font-mono text-lg text-ash-100 mt-1">{character.currency[key]}</p>
             ) : (
-              <input
+              <NumInput
                 className="w-16 bg-transparent text-center font-mono text-lg text-ash-100 border-b border-obsidian-600 focus:border-ember-500 outline-none mt-1"
-                type="number" min={0}
+                min={0}
                 value={character.currency[key]}
-                onChange={e => update(key, e.target.value)}
+                onCommit={n => update(key, n)}
               />
             )}
           </div>

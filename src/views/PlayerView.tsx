@@ -2,7 +2,10 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { PartyProvider, useParty } from '../hooks/useParty'
-import { getPartyByCode, subscribeMyCharacter, createCharacter, getOrCreateSession } from '../lib/db'
+import {
+  getPartyByCode, subscribeMyCharacter, subscribeMyCharacters, createCharacter,
+  attachCharacterToParty, getParty, getOrCreateSession,
+} from '../lib/db'
 import type { Character, Party } from '../types'
 import { blankCharacter, partySystem, characterSystem, SYSTEMS } from '../types'
 import CharacterHeader from '../components/player/CharacterHeader'
@@ -85,18 +88,7 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
   if (character === undefined) return <Loader />
 
   if (!character) {
-    return (
-      <div className="min-h-screen bg-obsidian-950 flex items-center justify-center px-4">
-        <div className="card p-8 text-center max-w-sm w-full animate-fade-in">
-          <div className="text-4xl mb-4">⚔️</div>
-          <h2 className="font-display text-xl text-ash-100 mb-2">No Character Yet</h2>
-          <p className="text-ash-400 text-sm mb-6">Create your character sheet to join the adventure.</p>
-          <button className="btn-primary w-full" onClick={handleCreate} disabled={creating}>
-            {creating ? 'Creating…' : 'Create Character'}
-          </button>
-        </div>
-      </div>
-    )
+    return <CharacterPicker party={party} userId={userId} creating={creating} onCreate={handleCreate} />
   }
 
   const system = characterSystem(character)
@@ -192,6 +184,111 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
             )}
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+// Shown when this user has no character in this party yet — offers a blank one
+// for the party's system, or reuses a compatible character from their library.
+function CharacterPicker({ party, userId, creating, onCreate }: {
+  party: Party; userId: string; creating: boolean; onCreate: () => void
+}) {
+  const system = partySystem(party)
+  const [library, setLibrary] = useState<Character[] | undefined>(undefined)
+  const [partyNames, setPartyNames] = useState<Record<string, string>>({})
+  const [attachingId, setAttachingId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const unsub = subscribeMyCharacters(userId, setLibrary)
+    return unsub
+  }, [userId])
+
+  const candidates = (library ?? []).filter(c => characterSystem(c) === system && c.partyId !== party.id)
+
+  useEffect(() => {
+    const missing = Array.from(new Set(
+      candidates.filter(c => c.partyId && !(c.partyId in partyNames)).map(c => c.partyId as string)
+    ))
+    if (missing.length === 0) return
+    let cancelled = false
+    Promise.all(missing.map(id => getParty(id))).then(results => {
+      if (cancelled) return
+      setPartyNames(prev => {
+        const next = { ...prev }
+        results.forEach((p, i) => { next[missing[i]] = p ? `${p.name} (${p.code})` : 'another party' })
+        return next
+      })
+    })
+    return () => { cancelled = true }
+  }, [library])
+
+  async function handleAttach(c: Character) {
+    if (c.partyId) {
+      const ok = window.confirm(
+        `"${c.name || 'This character'}" is currently in ${partyNames[c.partyId] ?? 'another party'}. Move it to ${party.name} instead?`
+      )
+      if (!ok) return
+    }
+    setAttachingId(c.id)
+    await attachCharacterToParty(c.id, party.id)
+    setAttachingId(null)
+  }
+
+  return (
+    <div className="min-h-screen bg-obsidian-950 flex items-center justify-center px-4 py-10">
+      <div className="card p-8 max-w-md w-full animate-fade-in space-y-5">
+        <div className="text-center">
+          <div className="text-4xl mb-4">⚔️</div>
+          <h2 className="font-display text-xl text-ash-100 mb-1">Join as a Character</h2>
+          <p className="text-ash-400 text-sm">
+            Create a new {SYSTEMS[system].name} character, or bring in one from your library.
+          </p>
+        </div>
+
+        <button className="btn-primary w-full" onClick={onCreate} disabled={creating}>
+          {creating ? 'Creating…' : '+ Create New Character'}
+        </button>
+
+        {library === undefined ? (
+          <div className="flex justify-center py-4">
+            <div className="w-5 h-5 border-2 border-ember-500 border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : candidates.length > 0 && (
+          <div>
+            <div className="flex items-center gap-3 my-1">
+              <div className="flex-1 border-t border-obsidian-700" />
+              <span className="text-ash-600 text-xs whitespace-nowrap">or use an existing character</span>
+              <div className="flex-1 border-t border-obsidian-700" />
+            </div>
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {candidates.map(c => (
+                <button
+                  key={c.id}
+                  className="w-full card-inner p-3 text-left hover:bg-obsidian-700/50 transition-colors disabled:opacity-50"
+                  onClick={() => handleAttach(c)}
+                  disabled={attachingId !== null}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-display text-sm text-ash-200 truncate">{c.name || 'Unnamed'}</p>
+                      <p className="text-ash-600 text-xs mt-0.5">
+                        {c.partyId ? `Currently in ${partyNames[c.partyId] ?? '…'}` : 'Unassigned'}
+                      </p>
+                    </div>
+                    <span className="text-ash-600 text-xs flex-shrink-0">
+                      {attachingId === c.id ? 'Joining…' : '→'}
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <p className="text-center text-ash-600 text-xs">
+          <a href="/characters" className="hover:text-ash-400 transition-colors">Manage all your characters →</a>
+        </p>
       </div>
     </div>
   )

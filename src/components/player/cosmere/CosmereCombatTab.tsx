@@ -1,6 +1,7 @@
 import type { Character, CosmereData } from '../../../types'
 import { blankCosmereData } from '../../../types'
 import { updateCharacter } from '../../../lib/db'
+import NumInput from '../../shared/NumInput'
 
 interface Props { character: Character; readonly?: boolean }
 
@@ -69,14 +70,10 @@ function PlainStat({ label, value, suffix = '', signed = false, readonly, onComm
       {readonly ? (
         <p className="stat-value text-2xl mt-1">{signed && value >= 0 ? '+' : ''}{value}{suffix}</p>
       ) : (
-        <input
+        <NumInput
           className="w-16 bg-transparent text-center font-mono text-2xl text-ash-100 border-b border-obsidian-600 focus:border-ember-500 outline-none mt-1"
-          type="number"
           value={value}
-          onChange={e => {
-            const n = parseInt(e.target.value)
-            if (!isNaN(n)) onCommit(n)
-          }}
+          onCommit={onCommit}
         />
       )}
     </div>
@@ -108,9 +105,7 @@ function ResourcePool({ label, color, pool, readonly, onChange }: {
   label: string; color: string; pool: { current: number; max: number }; readonly: boolean
   onChange: (p: { current: number; max: number }) => void
 }) {
-  function commit(field: 'current' | 'max', raw: string) {
-    const n = parseInt(raw)
-    if (isNaN(n)) return
+  function commit(field: 'current' | 'max', n: number) {
     const next = { ...pool, [field]: Math.max(0, n) }
     if (field === 'max') next.current = Math.min(next.current, next.max)
     onChange(next)
@@ -124,18 +119,18 @@ function ResourcePool({ label, color, pool, readonly, onChange }: {
           <span className={`font-mono text-3xl ${color}`}>{pool.current}<span className="text-ash-500 text-lg"> / {pool.max}</span></span>
         ) : (
           <div className="flex items-center gap-2">
-            <input
+            <NumInput
               className="w-14 input text-center font-mono text-2xl"
-              type="number" min={0}
+              min={0}
               value={pool.current}
-              onChange={e => commit('current', e.target.value)}
+              onCommit={n => commit('current', n)}
             />
             <span className="text-ash-500">/</span>
-            <input
+            <NumInput
               className="w-14 input text-center font-mono text-2xl"
-              type="number" min={0}
+              min={0}
               value={pool.max}
-              onChange={e => commit('max', e.target.value)}
+              onCommit={n => commit('max', n)}
             />
           </div>
         )}

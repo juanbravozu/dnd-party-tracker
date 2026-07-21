@@ -6,6 +6,8 @@ import PlayerView from './views/PlayerView'
 import DMView from './views/DMView'
 import GeneralView from './views/GeneralView'
 import MapView from './views/MapView'
+import CharactersView from './views/CharactersView'
+import CharacterView from './views/CharacterView'
 
 export default function App() {
   return (
@@ -13,6 +15,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Landing />} />
+          <Route path="/characters" element={<CharactersView />} />
+          <Route path="/character/:characterId" element={<CharacterView />} />
           <Route path="/party/:code/join" element={<JoinView />} />
           <Route path="/party/:code/player/:userId" element={<PlayerView />} />
           <Route path="/party/:code/player" element={<PlayerView />} />

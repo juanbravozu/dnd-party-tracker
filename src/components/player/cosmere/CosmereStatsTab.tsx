@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { Character, CosmereData, CosmereAttrKey, CosmereSkillKey } from '../../../types'
 import {
   COSMERE_ATTR_LABELS, COSMERE_ATTR_GROUPS,
@@ -6,45 +5,9 @@ import {
   blankCosmereData, formatModifier,
 } from '../../../types'
 import { updateCharacter } from '../../../lib/db'
+import NumInput from '../../shared/NumInput'
 
 interface Props { character: Character; readonly?: boolean }
-
-// Controlled number input that allows an empty intermediate state while typing.
-function NumInput({ value, min = 0, max = 10, className, onCommit }: {
-  value: number
-  min?: number
-  max?: number
-  className?: string
-  onCommit: (n: number) => void
-}) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const displayed = draft !== null ? draft : String(value)
-
-  return (
-    <input
-      className={className}
-      type="number"
-      inputMode="numeric"
-      min={min}
-      max={max}
-      value={displayed}
-      onChange={e => setDraft(e.target.value)}
-      onBlur={() => {
-        const n = parseInt(draft ?? '')
-        setDraft(null)
-        if (!isNaN(n)) onCommit(Math.min(max, Math.max(min, n)))
-      }}
-      onKeyDown={e => {
-        if (e.key === 'Enter') {
-          const n = parseInt(draft ?? '')
-          setDraft(null)
-          if (!isNaN(n)) onCommit(Math.min(max, Math.max(min, n)))
-          ;(e.target as HTMLInputElement).blur()
-        }
-      }}
-    />
-  )
-}
 
 export default function CosmereStatsTab({ character, readonly = false }: Props) {
   const cosmere: CosmereData = { ...blankCosmereData(), ...character.cosmere }

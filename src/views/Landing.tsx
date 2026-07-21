@@ -255,12 +255,20 @@ function Dashboard() {
               <p className="text-ash-500 text-xs">Welcome back, {displayName}</p>
             </div>
           </div>
-          <button
-            onClick={signOut}
-            className="text-ash-600 hover:text-ash-400 text-xs transition-colors font-display tracking-wide"
-          >
-            Sign Out
-          </button>
+          <div className="flex items-center gap-4">
+            <a
+              href="/characters"
+              className="text-ash-500 hover:text-ash-300 text-xs transition-colors font-display tracking-wide"
+            >
+              My Characters
+            </a>
+            <button
+              onClick={signOut}
+              className="text-ash-600 hover:text-ash-400 text-xs transition-colors font-display tracking-wide"
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
 
         {/* My Parties */}

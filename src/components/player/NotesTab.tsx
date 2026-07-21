@@ -33,7 +33,7 @@ export default function NotesTab({ character, readonly = false }: Props) {
         <NotesList
           ownerId={character.userId}
           ownerType="character"
-          partyId={character.partyId}
+          partyId={character.partyId ?? ''}
           readonly={readonly}
         />
       </div>

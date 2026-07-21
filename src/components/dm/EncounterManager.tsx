@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Encounter, EncounterCreature } from '../../types'
 import { createEncounter, updateEncounter, deleteEncounter } from '../../lib/db'
+import NumInput from '../shared/NumInput'
 
 interface Props {
   encounters: Encounter[]
@@ -116,10 +117,10 @@ export default function EncounterManager({ encounters, partyId }: Props) {
                 <select className="input col-span-2 text-xs" value={c.type} onChange={e => updateCreature(idx, { type: e.target.value })}>
                   {CREATURE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
-                <input className="input col-span-1 text-xs font-mono text-center" type="number" value={c.maxHp} onChange={e => updateCreature(idx, { maxHp: parseInt(e.target.value) || 0 })} />
-                <input className="input col-span-1 text-xs font-mono text-center" type="number" value={c.ac} onChange={e => updateCreature(idx, { ac: parseInt(e.target.value) || 0 })} />
-                <input className="input col-span-2 text-xs font-mono text-center" type="number" value={c.initiativeBonus} onChange={e => updateCreature(idx, { initiativeBonus: parseInt(e.target.value) || 0 })} />
-                <input className="input col-span-2 text-xs font-mono text-center" type="number" min="1" max="20" value={c.quantity} onChange={e => updateCreature(idx, { quantity: parseInt(e.target.value) || 1 })} />
+                <NumInput className="input col-span-1 text-xs font-mono text-center" value={c.maxHp} onCommit={n => updateCreature(idx, { maxHp: n })} />
+                <NumInput className="input col-span-1 text-xs font-mono text-center" value={c.ac} onCommit={n => updateCreature(idx, { ac: n })} />
+                <NumInput className="input col-span-2 text-xs font-mono text-center" value={c.initiativeBonus} onCommit={n => updateCreature(idx, { initiativeBonus: n })} />
+                <NumInput className="input col-span-2 text-xs font-mono text-center" min={1} max={20} value={c.quantity} onCommit={n => updateCreature(idx, { quantity: n })} />
                 <button className="col-span-1 text-ash-600 hover:text-crimson-400 text-sm transition-colors text-center" onClick={() => removeCreature(idx)}>✕</button>
               </div>
             ))}

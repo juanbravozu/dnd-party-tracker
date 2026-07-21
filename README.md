@@ -98,6 +98,14 @@ The sheet renders the tab set for the party's system.
 - **Initiative tracker** — Add players (one click), add creatures manually, load pre-built encounters; next/prev turn buttons, condition tags per combatant, visibility toggle for creatures (hidden from General View until revealed)
 - **Encounters** — Build fights ahead of time with creature stats, load them all at once into the tracker
 
+### Maps & Tokens
+
+- **Maps** — DM uploads one or more map images per party and switches the active one; players see whatever the DM has active
+- **Drawing** — Pen, line, rectangle, and circle tools in a color palette, plus an eraser; strokes sync live to everyone viewing the map
+- **Ping** — Click to drop an animated ping that all viewers see, without a live-tracking cursor
+- **Tokens** — DM places colored or custom-image tokens on the map (image tokens come from a reusable per-party upload pool); tokens can be resized, hidden from players, and linked to an initiative entry — a linked token pulses on the map while it's that combatant's turn
+- **Initiative sidebar** — A collapsible panel on the map view mirrors the initiative tracker (turn order, HP, next/prev turn) so the DM doesn't need to switch tabs mid-combat
+
 ### Real-Time Sync
 
 All state changes (HP updates, initiative changes, DM messages) propagate instantly to all connected views via Firestore listeners.
@@ -112,7 +120,7 @@ src/
 │   ├── dm/                     # DM-only panels (initiative, conditions, encounters, party overview)
 │   ├── player/                 # D&D 5e character-sheet tabs
 │   │   └── cosmere/            # Cosmere RPG character-sheet tabs (Header, Stats, Combat, Attacks, Talents, Goals, Inventory)
-│   ├── map/                    # Shared map canvas + DM toolbar
+│   ├── map/                    # Shared map canvas, DM toolbar, maps/tokens panels, initiative sidebar
 │   ├── notes/                  # Markdown editor/renderer + notes list
 │   └── shared/                 # HpBar, AccountMenu
 ├── hooks/

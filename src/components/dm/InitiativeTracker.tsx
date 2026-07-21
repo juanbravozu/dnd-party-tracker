@@ -3,6 +3,7 @@ import type { Session, Character, InitiativeEntry, Encounter, ConditionDefinitio
 import { updateSession } from '../../lib/db'
 import { applyConditionRules } from '../../lib/conditions'
 import ConditionSelector from './ConditionSelector'
+import NumInput from '../shared/NumInput'
 
 interface Props {
   session: Session
@@ -244,23 +245,17 @@ export default function InitiativeTracker({ session, characters, encounters, par
                 <div className="p-2.5">
                   <div className="flex items-center gap-2">
                     {/* Initiative value — editable input that re-sorts on commit */}
-                    <input
-                      type="number"
-                      inputMode="numeric"
+                    <NumInput
                       className={`[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none w-9 h-9 rounded text-center font-mono font-bold text-sm flex-shrink-0 border-0 outline-none transition-colors ${
                         isActive
                           ? 'bg-ember-500 text-white'
                           : 'bg-obsidian-700 text-ash-300 focus:bg-obsidian-600'
                       }`}
                       value={entry.initiative}
-                      onChange={e => {
-                        const n = parseInt(e.target.value)
-                        if (!isNaN(n)) updateEntry(entry.id, { initiative: n })
-                      }}
-                      onBlur={async () => {
-                        // Re-sort the list by initiative descending when focus leaves
-                        const sorted = [...list].sort((a, b) => b.initiative - a.initiative)
-                        await update({ initiative: sorted })
+                      onCommit={n => {
+                        const updated = list.map(e => e.id === entry.id ? { ...e, initiative: n } : e)
+                        const sorted = [...updated].sort((a, b) => b.initiative - a.initiative)
+                        update({ initiative: sorted })
                       }}
                     />
 

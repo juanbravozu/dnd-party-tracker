@@ -4,6 +4,7 @@ import { TOKEN_DEFAULT_COLORS } from '../../types'
 import { updateCharacter } from '../../lib/db'
 import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
 import { storage } from '../../lib/firebase'
+import NumInput from '../shared/NumInput'
 
 interface Props { character: Character; readonly?: boolean }
 
@@ -239,11 +240,11 @@ export default function CharacterHeader({ character, readonly = false }: Props) 
                 {/* Level */}
                 <div className="col-span-2">
                   {idx === 0 && <label className="label">Lvl</label>}
-                  <input
+                  <NumInput
                     className="input text-center font-mono"
-                    type="number" min={1} max={20}
+                    min={1} max={20}
                     value={entry.level}
-                    onChange={e => updateClass(idx, { level: Math.max(1, Math.min(20, parseInt(e.target.value) || 1)) })}
+                    onCommit={n => updateClass(idx, { level: n })}
                   />
                 </div>
                 {/* Remove button */}
@@ -313,11 +314,11 @@ export default function CharacterHeader({ character, readonly = false }: Props) 
           {readonly ? (
             <p className="text-ash-200 text-sm">{character.experiencePoints ?? 0}</p>
           ) : (
-            <input
+            <NumInput
               className="input font-mono"
-              type="number" min={0}
+              min={0}
               value={character.experiencePoints ?? 0}
-              onChange={e => updateField('experiencePoints', parseInt(e.target.value) || 0)}
+              onCommit={n => updateField('experiencePoints', n)}
             />
           )}
         </div>

@@ -123,6 +123,25 @@ export function subscribeMyCharacter(partyId: string, userId: string, cb: (char:
   })
 }
 
+// All characters owned by a user, regardless of party (or unassigned) — the character library
+export function subscribeMyCharacters(userId: string, cb: (chars: Character[]) => void): Unsubscribe {
+  const q = query(collection(db, 'characters'), where('userId', '==', userId))
+  return onSnapshot(q, snap => {
+    cb(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Character))
+  })
+}
+
+export function subscribeCharacter(characterId: string, cb: (char: Character | null) => void): Unsubscribe {
+  return onSnapshot(doc(db, 'characters', characterId), snap => {
+    cb(snap.exists() ? ({ id: snap.id, ...snap.data() }) as Character : null)
+  })
+}
+
+// Assign (or move) a character into a party — a character belongs to at most one party at a time
+export async function attachCharacterToParty(characterId: string, partyId: string): Promise<void> {
+  await updateCharacter(characterId, { partyId })
+}
+
 // ─── Session ─────────────────────────────────────────────────────────────────
 
 export async function getOrCreateSession(partyId: string): Promise<Session> {

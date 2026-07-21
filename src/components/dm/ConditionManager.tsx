@@ -8,6 +8,7 @@ import {
   createConditionRule, updateConditionRule, deleteConditionRule,
 } from '../../lib/db'
 import { CONDITION_COLOR_SWATCHES, describeRule } from '../../lib/conditions'
+import NumInput from '../shared/NumInput'
 
 interface Props {
   customConditions: CustomCondition[]
@@ -151,11 +152,11 @@ function LibrarySection({ customConditions, partyId }: { customConditions: Custo
         {editing.hasLevels && (
           <div>
             <label className="label">Max Level</label>
-            <input
+            <NumInput
               className="input w-24 font-mono"
-              type="number" min="2"
+              min={2}
               value={editing.maxLevel ?? 3}
-              onChange={e => setEditing({ ...editing, maxLevel: Math.max(2, parseInt(e.target.value) || 2) })}
+              onCommit={n => setEditing({ ...editing, maxLevel: n })}
             />
           </div>
         )}
@@ -342,11 +343,11 @@ function RulesSection({ rules, library, partyId }: { rules: ConditionRule[]; lib
                     {def?.hasLevels && <option value="level_eq">{COMPARATOR_LABELS.level_eq}</option>}
                   </select>
                   {needsLevel && def?.hasLevels ? (
-                    <input
+                    <NumInput
                       className="input col-span-2 text-xs font-mono text-center"
-                      type="number" min="1" max={def.maxLevel}
+                      min={1} max={def.maxLevel}
                       value={t.level ?? 1}
-                      onChange={e => updateTrigger(idx, { level: parseInt(e.target.value) || 1 })}
+                      onCommit={n => updateTrigger(idx, { level: n })}
                     />
                   ) : <div className="col-span-2" />}
                   <button className="col-span-1 text-ash-600 hover:text-crimson-400 text-sm text-center" onClick={() => removeTrigger(idx)}>✕</button>
@@ -392,11 +393,11 @@ function RulesSection({ rules, library, partyId }: { rules: ConditionRule[]; lib
                     {conditionOptions.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
                   {needsLevel ? (
-                    <input
+                    <NumInput
                       className="input col-span-2 text-xs font-mono text-center"
-                      type="number" min="1" max={def?.maxLevel}
+                      min={1} max={def?.maxLevel}
                       value={a.level ?? 1}
-                      onChange={e => updateAction(idx, { level: parseInt(e.target.value) || 1 })}
+                      onCommit={n => updateAction(idx, { level: n })}
                     />
                   ) : <div className="col-span-2" />}
                   <button className="col-span-1 text-ash-600 hover:text-crimson-400 text-sm text-center" onClick={() => removeAction(idx)}>✕</button>

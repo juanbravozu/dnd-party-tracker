@@ -80,6 +80,16 @@ export default function AccountMenu() {
               <span>🏠</span> My Parties
             </a>
 
+            {!isAnonymous && (
+              <a
+                href="/characters"
+                className="flex items-center gap-2 px-3 py-2 text-sm text-ash-300 hover:bg-obsidian-700 rounded transition-colors w-full text-left"
+                onClick={() => setOpen(false)}
+              >
+                <span>🎭</span> My Characters
+              </a>
+            )}
+
             {isAnonymous ? (
               <a
                 href="/"

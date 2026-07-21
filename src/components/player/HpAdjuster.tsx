@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Character } from '../../types'
 import { updateCharacter } from '../../lib/db'
+import NumInput from '../shared/NumInput'
 
 interface Props { character: Character }
 
@@ -48,10 +49,10 @@ export default function HpAdjuster({ character }: Props) {
     setBusy(false)
   }
 
-  async function updateMax(value: string) {
-    const n = parseInt(value)
-    if (isNaN(n) || n < 0) return
-    const newCurrent = hp.max === 0 ? n : Math.min(hp.current, n)
+  async function updateMax(n: number) {
+    // Shift current HP by the same delta so existing damage is preserved
+    // (e.g. leveling up adds max HP without fully healing the character).
+    const newCurrent = hp.max === 0 ? n : Math.max(0, Math.min(n, hp.current + (n - hp.max)))
     await updateCharacter(character.id, {
       hp: { current: newCurrent, max: n, temp: hp.temp },
     })
@@ -73,14 +74,12 @@ export default function HpAdjuster({ character }: Props) {
           <div className="flex items-baseline gap-1.5">
             <span className="font-mono text-4xl font-medium text-ash-100">{hp.current}</span>
             <span className="text-ash-500 text-lg">/</span>
-            <input
+            <NumInput
               className="w-14 bg-transparent font-mono text-2xl text-ash-400 border-b border-obsidian-600 focus:border-ember-500 outline-none text-center"
-              type="number"
-              inputMode="numeric"
-              min="0"
-              value={hp.max || ''}
+              min={0}
+              value={hp.max}
               placeholder="Max"
-              onChange={e => updateMax(e.target.value)}
+              onCommit={updateMax}
               title="Set maximum HP"
             />
             {hp.temp > 0 && (

@@ -7,7 +7,7 @@ A real-time tabletop-RPG companion web app for groups. Players manage character 
 ## Tech Stack
 
 - **Vite + React 18 + TypeScript** — no Next.js, purely client-side SPA
-- **Firebase** — Firestore (real-time DB), Auth (email, Google, anonymous), Storage (map images)
+- **Firebase** — Firestore (real-time DB), Auth (email, Google, anonymous), Storage (map and token images)
 - **Tailwind CSS v3** — custom design system, dark obsidian theme
 - **React Router v6** — client-side routing
 - **bcryptjs** — DM password hashing (client-side, intentional for this use case)
@@ -18,6 +18,8 @@ A real-time tabletop-RPG companion web app for groups. Players manage character 
 npm install
 npm run dev       # http://localhost:5173
 npm run build     # outputs to dist/
+npm run lint      # eslint src
+npm test          # vitest (watch mode); npm run test:run for a single pass, npm run coverage for coverage
 ```
 
 Environment variables go in `.env.local` (copy from `.env.example`). All vars are prefixed `VITE_FIREBASE_`.
@@ -53,8 +55,12 @@ src/
     │   ├── InitiativeTracker.tsx    # Full combat tracker with turn management
     │   └── PartyOverview.tsx        # HP/AC/spell slot strip for all party members; conditions editable inline
     ├── map/
-    │   ├── MapCanvas.tsx            # HTML5 canvas — renders image, strokes, ping animation
-    │   └── DmToolbar.tsx            # Tool picker, palette, map switcher, upload
+    │   ├── MapCanvas.tsx            # HTML5 canvas — renders image, strokes, ping animation, tokens (incl. active-turn pulse)
+    │   ├── DmToolbar.tsx            # Tool picker (hand/ping/draw/eraser/token), palette, width, panel toggles, clear
+    │   ├── DmMapsPanel.tsx          # DM side panel: map list, switch active map, upload new map
+    │   ├── DmTokensPanel.tsx        # DM side panel: place new token (color or pooled image), upload to token image pool, hide-all toggle
+    │   ├── TokenControlPanel.tsx    # Floating panel for a selected token: rename, resize, link to initiative, hide, delete
+    │   └── MapInitiativePanel.tsx   # Collapsible initiative sidebar on the map view — turn order, HP, next/prev turn
     ├── notes/
     │   ├── MarkdownEditor.tsx       # Textarea + formatting toolbar + edit/preview toggle
     │   ├── MarkdownRenderer.tsx     # Zero-dependency markdown → HTML parser
@@ -79,7 +85,8 @@ src/
     │       └── InventoryTab.tsx         # Item list (name/category/amount/value/weight) + Marks (money)
     └── shared/
         ├── AccountMenu.tsx          # Avatar dropdown — account info, My Parties, sign out
-        └── HpBar.tsx                # Reusable HP bar component
+        ├── HpBar.tsx                # Reusable HP bar component
+        └── NumInput.tsx             # Controlled number input allowing an empty intermediate state while typing
 ```
 
 ## Routes
@@ -111,7 +118,8 @@ sessions/{partyId}                  ← one per party, keyed by partyId
   ├── dmMessage, dmMessageVisible
   ├── maps: MapImage[], activeMapId
   ├── strokes: MapStroke[]
-  └── ping: MapPing | null
+  ├── ping: MapPing | null
+  └── tokens: MapToken[]           # {id, ownerId, ownerType, label, imageUrl, defaultColor, x, y, size, hidden, initiativeEntryId, mapId} — 0–1 fractional coords, same scheme as strokes
 
 encounters/{encounterId}
   └── partyId, name, description, creatures: EncounterCreature[]
@@ -128,12 +136,16 @@ notes/{noteId}
 
 memberships/{userId}_{partyId}      ← denormalized for getPartiesForUser()
   └── userId, partyId, role, displayName, joinedAt
+
+tokenImages/{imageId}                ← DM's reusable token-image pool
+  └── partyId, name, url, uploadedAt
 ```
 
 ## Firebase Storage
 
 ```
 maps/{partyId}/{imageId}.{ext}
+tokens/dm/{partyId}/{imageId}.{ext}
 ```
 
 CORS must be configured on the bucket for localhost and production domains via `gsutil cors set cors.json gs://your-bucket`. See README for the cors.json format.
@@ -160,9 +172,11 @@ CORS must be configured on the bucket for localhost and production domains via `
 
 **Multiclassing** — `Character.classes: ClassEntry[]` is the source of truth. The legacy `class`, `subclass`, `level` fields are kept in sync for backward compatibility with components that read them directly. `CharacterHeader` handles migration: if `classes` is empty it reads the legacy fields on display, and writes a proper `ClassEntry` on first edit.
 
-**Number inputs** — Use the `NumInput` component in `CoreStatsTab` as a pattern for any number field that should allow an empty intermediate state while typing. It holds local `draft` string state and only commits to Firestore on blur or Enter, preventing the "can't clear before typing" mobile bug.
+**Number inputs** — Use the shared `NumInput` component (`src/components/shared/NumInput.tsx`) for any number field that commits to Firestore, instead of a raw `<input type="number">` bound directly to the value. It holds local `draft` string state and only commits (via `onCommit`, clamped to optional `min`/`max`) on blur or Enter, preventing the "can't clear before typing" mobile bug where a controlled input bound straight to a numeric prop snaps back before the user can type a replacement digit. Free-typed fields that already hold their own string state (e.g. `HpAdjuster`'s damage/heal amount, `InitiativeTracker`'s new-creature form) don't need it — the bug only affects inputs whose `value` is derived directly from a committed number.
 
 **Ping vs live pointer** — The map pointer is a "ping" (single click → one Firestore write → canvas animates three expanding rings over 2.2s via `requestAnimationFrame`). It is NOT a live mousemove tracker. Avoid adding any mousemove → Firestore writes; the rate limits and costs are prohibitive.
+
+**Map tokens** — `MapToken` lives on `session.tokens`, using the same 0–1 fractional-coordinate scheme as strokes/pings. Each token is either DM- or player-owned (`ownerType`); a token can optionally link to an `InitiativeEntry` via `initiativeEntryId`, and `MapCanvas` pulses whichever token matches `session.initiative[currentTurn]` while combat is active — this is the only place initiative and the map cross-reference each other. DM-uploaded token art is a separate reusable pool (`tokenImages/{id}` in Firestore, `tokens/dm/{partyId}/` in Storage) so the same image can be dropped onto multiple tokens without re-uploading. Token drag/resize/hide/delete writes go through `updateSession(partyId, { tokens: [...] })` like everything else on the session doc.
 
 **Conditions: levels, custom conditions, and effect rules** — `InitiativeEntry.conditions` is `ActiveCondition[]` (`{conditionId, level?}`), not a flat string array. `conditionId` resolves against a merged library (`mergeConditionLibrary` in `lib/conditions.ts`) of the 15 built-in 5e conditions (only `exhaustion` has levels, 1–6) plus any DM-authored `customConditions` for that party. Conditions only exist on `session.initiative` entries — a character not yet added to combat has none; `PartyOverview`'s inline `ConditionSelector` creates a minimal initiative entry on the fly the first time the DM sets a condition there, so the DM never has to open the Initiative tab first.
   - **Effect rules** (`conditionRules`) let conditions interact — e.g. reaching level 3 on a custom condition can add/remove other conditions or bump their levels. `applyConditionRules` (in `lib/conditions.ts`) is an iterative fixpoint: it re-scans enabled rules top-to-bottom, applying a satisfied rule's actions against the running state, and repeats until a full pass changes nothing or a 10-iteration safety cap is hit (a `console.warn` fires naming any rule still satisfied at the cap). Every write path that changes conditions (`InitiativeTracker`, `PartyOverview`) must pipe the new conditions array through `applyConditionRules(conditions, rules, library)` before saving, or cascades silently won't fire.
@@ -225,6 +239,7 @@ See `firestore.rules`. Key rules:
 - `sessions` — anyone authenticated can read/write (DM controls, players observe)
 - `notes` — strictly private: only `request.auth.uid == resource.data.ownerId`
 - `memberships` — only `request.auth.uid == resource.data.userId`
+- `tokenImages` — any authenticated party member can read/create/delete (DM's token-image pool; ownership isn't enforced server-side, same trust model as `sessions`)
 
 **Storage rules** are in a comment block at the bottom of `firestore.rules` — paste them into the Firebase Console under Storage → Rules (separate tab from Firestore Rules).
 
@@ -233,8 +248,6 @@ See `firestore.rules`. Key rules:
 Features discussed but not yet implemented:
 
 - **Fog of war** — DM paints hidden regions on the map canvas; players cannot see underneath
-- **Tokens** — Draggable character/creature markers on the map; players move only their own; token highlight syncs with initiative tracker active turn
-- **Token assignment to initiative** — When combat mode is on, the active combatant's token is highlighted on the map
 
 ## Common Patterns
 

@@ -272,7 +272,7 @@ export function blankCosmereData(): CosmereData {
 export interface Character {
   id: string
   userId: string
-  partyId: string
+  partyId?: string             // absent ⇒ unassigned (created outside a party, in the user's library)
   system?: GameSystem          // absent ⇒ 'dnd5e' (legacy)
   cosmere?: CosmereData        // present only for Cosmere characters
 
@@ -544,15 +544,18 @@ export function formatModifier(mod: number): string {
 
 export function blankCharacter(
   userId: string,
-  partyId: string,
+  partyId?: string,
   system: GameSystem = 'dnd5e',
 ): Omit<Character, 'id'> {
   const emptySlot = { max: 0, used: 0 }
   // Base carries the full D&D shape so every existing component keeps compiling;
   // for Cosmere the unused 5e fields simply sit at their blank defaults while the
   // Cosmere-specific data lives on `cosmere`.
+  // partyId omitted (undefined) ⇒ character starts in the user's library, unassigned to any party.
   const base: Omit<Character, 'id'> = {
-    userId, partyId, system,
+    userId, system,
+    // Firestore rejects explicit `undefined` field values, so omit the key entirely when unassigned.
+    ...(partyId ? { partyId } : {}),
     name: '', class: '', subclass: '', classes: [], race: '', background: '',
     alignment: '', level: 1, experiencePoints: 0,
     hp: { current: 0, max: 0, temp: 0 },

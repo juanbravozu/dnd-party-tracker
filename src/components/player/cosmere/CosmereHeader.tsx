@@ -4,6 +4,7 @@ import { TOKEN_DEFAULT_COLORS, blankCosmereData } from '../../../types'
 import { updateCharacter } from '../../../lib/db'
 import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage'
 import { storage } from '../../../lib/firebase'
+import NumInput from '../../shared/NumInput'
 
 interface Props { character: Character; readonly?: boolean }
 
@@ -150,11 +151,11 @@ export default function CosmereHeader({ character, readonly = false }: Props) {
           {readonly ? (
             <p className="text-ash-200 text-sm">{character.level}</p>
           ) : (
-            <input
+            <NumInput
               className="input text-center font-mono"
-              type="number" min={1}
+              min={1}
               value={character.level}
-              onChange={e => updateLevel(parseInt(e.target.value) || 1)}
+              onCommit={updateLevel}
             />
           )}
         </div>
