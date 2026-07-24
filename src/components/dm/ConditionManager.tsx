@@ -58,13 +58,13 @@ export default function ConditionManager({ customConditions, rules, library, par
       <div className="flex gap-1">
         <button
           className={`px-3 py-1.5 rounded text-xs font-display tracking-wider transition-colors ${
-            section === 'library' ? 'bg-obsidian-700 text-ash-100' : 'text-ash-500 hover:text-ash-300'
+            section === 'library' ? 'bg-obsidian-700 text-ash-100' : 'text-ash-400 hover:text-ash-300'
           }`}
           onClick={() => setSection('library')}
         >Library</button>
         <button
           className={`px-3 py-1.5 rounded text-xs font-display tracking-wider transition-colors ${
-            section === 'rules' ? 'bg-obsidian-700 text-ash-100' : 'text-ash-500 hover:text-ash-300'
+            section === 'rules' ? 'bg-obsidian-700 text-ash-100' : 'text-ash-400 hover:text-ash-300'
           }`}
           onClick={() => setSection('rules')}
         >Rules</button>
@@ -113,7 +113,7 @@ function LibrarySection({ customConditions, partyId }: { customConditions: Custo
       <div className="space-y-4 animate-slide-up">
         <div className="flex items-center justify-between">
           <p className="section-title mb-0">{creating ? 'New Condition' : 'Edit Condition'}</p>
-          <button className="text-ash-500 hover:text-ash-300 text-sm" onClick={() => { setEditing(null); setCreating(false) }}>Cancel</button>
+          <button className="text-ash-400 hover:text-ash-300 text-sm" onClick={() => { setEditing(null); setCreating(false) }}>Cancel</button>
         </div>
 
         <div>
@@ -182,8 +182,8 @@ function LibrarySection({ customConditions, partyId }: { customConditions: Custo
 
       {customConditions.length === 0 ? (
         <div className="card-inner p-6 text-center">
-          <p className="text-ash-600 text-sm">No custom conditions yet.</p>
-          <p className="text-ash-600 text-xs mt-1">Create homebrew conditions to use alongside the standard 5e ones.</p>
+          <p className="text-ash-400 text-sm">No custom conditions yet.</p>
+          <p className="text-ash-400 text-xs mt-1">Create homebrew conditions to use alongside the standard 5e ones.</p>
         </div>
       ) : (
         <div className="space-y-1.5">
@@ -192,11 +192,11 @@ function LibrarySection({ customConditions, partyId }: { customConditions: Custo
               <div className="flex items-center gap-2 min-w-0">
                 <span className={`w-3 h-3 rounded-full flex-shrink-0 ${c.color}`} />
                 <span className="font-display text-sm text-ash-200 truncate">{c.name}</span>
-                <span className="text-ash-600 text-xs flex-shrink-0">{c.hasLevels ? `Lv 1–${c.maxLevel}` : 'Toggle'}</span>
+                <span className="text-ash-400 text-xs flex-shrink-0">{c.hasLevels ? `Lv 1–${c.maxLevel}` : 'Toggle'}</span>
               </div>
               <div className="flex gap-2 flex-shrink-0">
-                <button className="text-ash-500 hover:text-ash-200 text-xs transition-colors" onClick={() => { setEditing(c); setCreating(false) }}>Edit</button>
-                <button className="text-ash-500 hover:text-crimson-400 text-xs transition-colors" onClick={() => remove(c.id)}>Delete</button>
+                <button className="text-ash-400 hover:text-ash-200 text-xs transition-colors" onClick={() => { setEditing(c); setCreating(false) }}>Edit</button>
+                <button className="text-ash-400 hover:text-crimson-400 text-xs transition-colors" onClick={() => remove(c.id)}>Delete</button>
               </div>
             </div>
           ))}
@@ -284,7 +284,7 @@ function RulesSection({ rules, library, partyId }: { rules: ConditionRule[]; lib
       <div className="space-y-4 animate-slide-up">
         <div className="flex items-center justify-between">
           <p className="section-title mb-0">{creating ? 'New Rule' : 'Edit Rule'}</p>
-          <button className="text-ash-500 hover:text-ash-300 text-sm" onClick={() => { setEditing(null); setCreating(false) }}>Cancel</button>
+          <button className="text-ash-400 hover:text-ash-300 text-sm" onClick={() => { setEditing(null); setCreating(false) }}>Cancel</button>
         </div>
 
         <div className="flex items-end gap-3">
@@ -350,7 +350,7 @@ function RulesSection({ rules, library, partyId }: { rules: ConditionRule[]; lib
                       onCommit={n => updateTrigger(idx, { level: n })}
                     />
                   ) : <div className="col-span-2" />}
-                  <button className="col-span-1 text-ash-600 hover:text-crimson-400 text-sm text-center" onClick={() => removeTrigger(idx)}>✕</button>
+                  <button className="col-span-1 text-ash-400 hover:text-crimson-400 text-sm text-center" onClick={() => removeTrigger(idx)}>✕</button>
                 </div>
               )
             })}
@@ -400,7 +400,7 @@ function RulesSection({ rules, library, partyId }: { rules: ConditionRule[]; lib
                       onCommit={n => updateAction(idx, { level: n })}
                     />
                   ) : <div className="col-span-2" />}
-                  <button className="col-span-1 text-ash-600 hover:text-crimson-400 text-sm text-center" onClick={() => removeAction(idx)}>✕</button>
+                  <button className="col-span-1 text-ash-400 hover:text-crimson-400 text-sm text-center" onClick={() => removeAction(idx)}>✕</button>
                 </div>
               )
             })}
@@ -409,7 +409,7 @@ function RulesSection({ rules, library, partyId }: { rules: ConditionRule[]; lib
 
         {/* Live preview */}
         <div className="card-inner p-3">
-          <p className="text-ash-500 text-xs font-display tracking-wider mb-1">Preview</p>
+          <p className="text-ash-400 text-xs font-display tracking-wider mb-1">Preview</p>
           <p className="text-ash-300 text-sm italic">{describeRule(editing, library)}</p>
         </div>
 
@@ -442,8 +442,8 @@ function RulesSection({ rules, library, partyId }: { rules: ConditionRule[]; lib
 
       {rules.length === 0 ? (
         <div className="card-inner p-6 text-center">
-          <p className="text-ash-600 text-sm">No effect rules yet.</p>
-          <p className="text-ash-600 text-xs mt-1">Rules let conditions interact — e.g. reaching a level triggers other conditions.</p>
+          <p className="text-ash-400 text-sm">No effect rules yet.</p>
+          <p className="text-ash-400 text-xs mt-1">Rules let conditions interact — e.g. reaching a level triggers other conditions.</p>
         </div>
       ) : (
         <div className="space-y-1.5">
@@ -451,17 +451,17 @@ function RulesSection({ rules, library, partyId }: { rules: ConditionRule[]; lib
             <div key={r.id} className="card-inner px-3 py-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className={`font-display text-sm truncate ${r.enabled ? 'text-ash-200' : 'text-ash-600'}`}>{r.name}</span>
-                  {!r.enabled && <span className="text-ash-600 text-[10px] font-display tracking-wider">DISABLED</span>}
+                  <span className={`font-display text-sm truncate ${r.enabled ? 'text-ash-200' : 'text-ash-400'}`}>{r.name}</span>
+                  {!r.enabled && <span className="text-ash-400 text-[10px] font-display tracking-wider">DISABLED</span>}
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <button className="text-ash-600 hover:text-ash-400 text-xs px-1" onClick={() => move(r.id, 'up')} disabled={idx === 0}>▲</button>
-                  <button className="text-ash-600 hover:text-ash-400 text-xs px-1" onClick={() => move(r.id, 'down')} disabled={idx === rules.length - 1}>▼</button>
-                  <button className="text-ash-500 hover:text-ash-200 text-xs transition-colors" onClick={() => { setEditing(r); setCreating(false) }}>Edit</button>
-                  <button className="text-ash-500 hover:text-crimson-400 text-xs transition-colors" onClick={() => remove(r.id)}>Delete</button>
+                  <button className="text-ash-400 hover:text-ash-400 text-xs px-1" onClick={() => move(r.id, 'up')} disabled={idx === 0}>▲</button>
+                  <button className="text-ash-400 hover:text-ash-400 text-xs px-1" onClick={() => move(r.id, 'down')} disabled={idx === rules.length - 1}>▼</button>
+                  <button className="text-ash-400 hover:text-ash-200 text-xs transition-colors" onClick={() => { setEditing(r); setCreating(false) }}>Edit</button>
+                  <button className="text-ash-400 hover:text-crimson-400 text-xs transition-colors" onClick={() => remove(r.id)}>Delete</button>
                 </div>
               </div>
-              <p className="text-ash-600 text-xs mt-1 italic">{describeRule(r, library)}</p>
+              <p className="text-ash-400 text-xs mt-1 italic">{describeRule(r, library)}</p>
             </div>
           ))}
         </div>

@@ -37,7 +37,7 @@ export default function AccountMenu() {
         {/* Avatar */}
         <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-display font-semibold ${
           isAnonymous
-            ? 'bg-obsidian-700 border border-obsidian-500 text-ash-500'
+            ? 'bg-obsidian-700 border border-obsidian-500 text-ash-400'
             : 'bg-ember-600 text-white'
         }`}>
           {isAnonymous ? '?' : initials}
@@ -48,7 +48,7 @@ export default function AccountMenu() {
             {displayName ?? displayEmail}
           </span>
         )}
-        <svg className="w-3 h-3 text-ash-600" viewBox="0 0 12 12" fill="currentColor">
+        <svg className="w-3 h-3 text-ash-400" viewBox="0 0 12 12" fill="currentColor">
           <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
@@ -60,12 +60,12 @@ export default function AccountMenu() {
             {isAnonymous ? (
               <div>
                 <p className="text-ash-400 text-xs font-display tracking-wider">Anonymous Session</p>
-                <p className="text-ash-600 text-xs mt-0.5">Sign in to access your characters across devices</p>
+                <p className="text-ash-400 text-xs mt-0.5">Sign in to access your characters across devices</p>
               </div>
             ) : (
               <div>
                 {displayName && <p className="text-ash-200 text-sm font-display">{displayName}</p>}
-                {displayEmail && <p className="text-ash-500 text-xs mt-0.5 truncate">{displayEmail}</p>}
+                {displayEmail && <p className="text-ash-400 text-xs mt-0.5 truncate">{displayEmail}</p>}
               </div>
             )}
           </div>

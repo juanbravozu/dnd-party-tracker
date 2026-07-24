@@ -168,7 +168,7 @@ export default function InitiativeTracker({ session, characters, encounters, par
                     onClick={() => { loadEncounter(enc); setEncounterMenuOpen(false) }}
                   >
                     {enc.name}
-                    <span className="text-ash-600 ml-2">({enc.creatures.reduce((s, c) => s + c.quantity, 0)} creatures)</span>
+                    <span className="text-ash-400 ml-2">({enc.creatures.reduce((s, c) => s + c.quantity, 0)} creatures)</span>
                   </button>
                 ))}
               </div>
@@ -179,10 +179,10 @@ export default function InitiativeTracker({ session, characters, encounters, par
         <div className="ml-auto flex items-center gap-2">
           {list.length > 0 && (
             <>
-              <span className="text-ash-500 text-xs font-display">Round {session.round}</span>
+              <span className="text-ash-400 text-xs font-display">Round {session.round}</span>
               <button className="btn-ghost text-xs" onClick={prevTurn}>◀</button>
               <button className="btn-primary text-xs px-3 py-1" onClick={nextTurn}>Next Turn ▶</button>
-              <button className="text-ash-600 hover:text-crimson-400 text-xs transition-colors ml-2" onClick={clearAll}>Clear</button>
+              <button className="text-ash-400 hover:text-crimson-400 text-xs transition-colors ml-2" onClick={clearAll}>Clear</button>
             </>
           )}
         </div>
@@ -224,7 +224,7 @@ export default function InitiativeTracker({ session, characters, encounters, par
       {/* Initiative list */}
       {list.length === 0 ? (
         <div className="card-inner p-8 text-center">
-          <p className="text-ash-600 text-sm">No combatants yet. Add players or creatures to begin.</p>
+          <p className="text-ash-400 text-sm">No combatants yet. Add players or creatures to begin.</p>
         </div>
       ) : (
         <div className="space-y-1.5">
@@ -268,7 +268,7 @@ export default function InitiativeTracker({ session, characters, encounters, par
                         {entry.type === 'creature' && (
                           <span className={`text-[10px] font-display tracking-wider px-1.5 py-0.5 rounded-full border ${
                             entry.visible
-                              ? 'border-ash-600 text-ash-500'
+                              ? 'border-ash-600 text-ash-400'
                               : 'border-obsidian-600 text-obsidian-500'
                           }`}>
                             {entry.visible ? 'VISIBLE' : 'HIDDEN'}
@@ -286,7 +286,7 @@ export default function InitiativeTracker({ session, characters, encounters, par
                         >
                           {entry.hp.current}/{entry.hp.max}
                         </button>
-                        <span className="text-ash-600 text-xs flex-shrink-0">AC {entry.ac}</span>
+                        <span className="text-ash-400 text-xs flex-shrink-0">AC {entry.ac}</span>
                       </div>
                     </div>
 
@@ -295,7 +295,7 @@ export default function InitiativeTracker({ session, characters, encounters, par
                       {entry.type === 'creature' && (
                         <button
                           className={`text-xs px-1.5 py-0.5 rounded transition-colors ${
-                            entry.visible ? 'text-ash-400 hover:text-ash-200' : 'text-ash-600 hover:text-ash-400'
+                            entry.visible ? 'text-ash-400 hover:text-ash-200' : 'text-ash-400 hover:text-ash-400'
                           }`}
                           onClick={() => updateEntry(entry.id, { visible: !entry.visible })}
                           title="Toggle visibility in General View"
@@ -303,10 +303,10 @@ export default function InitiativeTracker({ session, characters, encounters, par
                           {entry.visible ? '👁' : '🙈'}
                         </button>
                       )}
-                      <button className="text-ash-600 hover:text-ash-400 text-xs px-1" onClick={() => moveEntry(entry.id, 'up')}>▲</button>
-                      <button className="text-ash-600 hover:text-ash-400 text-xs px-1" onClick={() => moveEntry(entry.id, 'down')}>▼</button>
+                      <button className="text-ash-400 hover:text-ash-400 text-xs px-1" onClick={() => moveEntry(entry.id, 'up')}>▲</button>
+                      <button className="text-ash-400 hover:text-ash-400 text-xs px-1" onClick={() => moveEntry(entry.id, 'down')}>▼</button>
                       <button
-                        className="text-ash-600 hover:text-crimson-400 text-xs px-1 transition-colors"
+                        className="text-ash-400 hover:text-crimson-400 text-xs px-1 transition-colors"
                         onClick={() => removeEntry(entry.id)}
                       >✕</button>
                     </div>

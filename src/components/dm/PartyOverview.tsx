@@ -20,8 +20,8 @@ export default function PartyOverview({ characters, session, library, rules, par
   if (characters.length === 0) {
     return (
       <div className="card-inner p-6 text-center">
-        <p className="text-ash-600 text-sm">No characters in this party yet.</p>
-        <p className="text-ash-600 text-xs mt-1">Players will appear here once they create their character sheets.</p>
+        <p className="text-ash-400 text-sm">No characters in this party yet.</p>
+        <p className="text-ash-400 text-xs mt-1">Players will appear here once they create their character sheets.</p>
       </div>
     )
   }
@@ -96,14 +96,14 @@ function CharacterCard({ character, conditions, library, onConditionsChange, onV
       <div className="flex items-start justify-between mb-2">
         <div className="min-w-0">
           <p className="font-display text-sm text-ash-100 truncate">{character.name || 'Unnamed'}</p>
-          <p className="text-ash-500 text-xs">
+          <p className="text-ash-400 text-xs">
             {system === 'cosmere'
               ? `Level ${character.level} ${cosmere?.ancestry ?? ''} ${cosmere?.path ?? ''}`.trim()
               : `Level ${character.level} ${character.race} ${character.class}`}
           </p>
         </div>
         <button
-          className="text-ash-600 hover:text-ash-300 text-xs transition-colors flex-shrink-0 ml-2 mt-0.5"
+          className="text-ash-400 hover:text-ash-300 text-xs transition-colors flex-shrink-0 ml-2 mt-0.5"
           onClick={() => onViewSheet(character)}
         >
           Sheet ↗
@@ -113,7 +113,7 @@ function CharacterCard({ character, conditions, library, onConditionsChange, onV
       {/* HP */}
       <div className="mb-2">
         <div className="flex justify-between items-center mb-1">
-          <span className="text-ash-500 text-xs">HP</span>
+          <span className="text-ash-400 text-xs">HP</span>
           <div className="flex items-center gap-1">
             {hp.temp > 0 && <span className="text-arcane-400 font-mono text-xs">+{hp.temp} temp</span>}
             <span className={`font-mono text-sm font-medium ${
@@ -156,7 +156,7 @@ function CharacterCard({ character, conditions, library, onConditionsChange, onV
           <p className="text-crimson-400 text-xs font-display tracking-wider text-center animate-pulse-slow">UNCONSCIOUS</p>
           <div className="flex justify-center gap-4 mt-1">
             <div className="flex gap-1 items-center">
-              <span className="text-ash-600 text-xs">S:</span>
+              <span className="text-ash-400 text-xs">S:</span>
               {[0,1,2].map(i => (
                 <div key={i} className={`w-2.5 h-2.5 rounded-full border ${
                   i < character.deathSaves.successes ? 'bg-jade-500 border-jade-500' : 'border-ash-600'
@@ -164,7 +164,7 @@ function CharacterCard({ character, conditions, library, onConditionsChange, onV
               ))}
             </div>
             <div className="flex gap-1 items-center">
-              <span className="text-ash-600 text-xs">F:</span>
+              <span className="text-ash-400 text-xs">F:</span>
               {[0,1,2].map(i => (
                 <div key={i} className={`w-2.5 h-2.5 rounded-full border ${
                   i < character.deathSaves.failures ? 'bg-crimson-500 border-crimson-500' : 'border-ash-600'
@@ -185,7 +185,7 @@ function CharacterCard({ character, conditions, library, onConditionsChange, onV
               const remaining = slot.max - slot.used
               return (
                 <div key={lv} className="flex items-center gap-0.5">
-                  <span className="text-ash-600 text-[10px]">{i+1}:</span>
+                  <span className="text-ash-400 text-[10px]">{i+1}:</span>
                   {Array.from({ length: slot.max }).map((_, j) => (
                     <div key={j} className={`w-2 h-2 rounded-sm ${j < remaining ? 'bg-arcane-500' : 'bg-obsidian-700'}`} />
                   ))}
@@ -203,7 +203,7 @@ function MiniStat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="bg-obsidian-900/50 rounded py-1">
       <p className="font-mono text-sm text-ash-200">{value}</p>
-      <p className="text-ash-600 text-[9px] font-display tracking-wide uppercase">{label}</p>
+      <p className="text-ash-400 text-[9px] font-display tracking-wide uppercase">{label}</p>
     </div>
   )
 }

@@ -76,7 +76,7 @@ export default function ConditionSelector({ active, library, onChange }: Props) 
         })}
         <button
           onClick={() => setOpen(!open)}
-          className="text-xs text-ash-600 hover:text-ash-400 transition-colors px-1"
+          className="text-xs text-ash-400 hover:text-ash-400 transition-colors px-1"
           title="Add condition"
         >
           {active.length === 0 ? '+ Condition' : '+'}
@@ -86,7 +86,7 @@ export default function ConditionSelector({ active, library, onChange }: Props) 
       {/* Dropdown */}
       {open && (
         <div className="absolute left-0 top-full mt-1 z-50 bg-obsidian-800 border border-obsidian-600 rounded-lg p-2 shadow-xl w-64 animate-slide-up">
-          <p className="text-ash-500 text-xs font-display tracking-wider mb-2 px-1">Toggle Conditions</p>
+          <p className="text-ash-400 text-xs font-display tracking-wider mb-2 px-1">Toggle Conditions</p>
           <div className="grid grid-cols-2 gap-1 max-h-64 overflow-y-auto">
             {library.map(def => (
               <button
@@ -95,7 +95,7 @@ export default function ConditionSelector({ active, library, onChange }: Props) 
                 className={`text-left text-xs px-2 py-1 rounded transition-colors ${
                   isActive(def.id)
                     ? `bg-obsidian-700 ${def.color}`
-                    : 'text-ash-500 hover:text-ash-300 hover:bg-obsidian-700'
+                    : 'text-ash-400 hover:text-ash-300 hover:bg-obsidian-700'
                 }`}
               >
                 {isActive(def.id) ? '✓ ' : ''}{def.name}
@@ -104,7 +104,7 @@ export default function ConditionSelector({ active, library, onChange }: Props) 
           </div>
           <button
             onClick={() => setOpen(false)}
-            className="mt-2 w-full text-center text-xs text-ash-600 hover:text-ash-400"
+            className="mt-2 w-full text-center text-xs text-ash-400 hover:text-ash-400"
           >
             Close
           </button>

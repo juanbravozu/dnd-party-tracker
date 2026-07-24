@@ -50,7 +50,7 @@ function Expertises({ cosmere, readonly, onUpdate }: {
         )}
       </div>
       {list.length === 0 && (
-        <p className="text-ash-600 text-sm text-center py-2">No expertises added yet</p>
+        <p className="text-ash-400 text-sm text-center py-2">No expertises added yet</p>
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {list.map((exp, idx) => (
@@ -65,7 +65,7 @@ function Expertises({ cosmere, readonly, onUpdate }: {
                 onChange={e => setAt(idx, e.target.value)}
               />
               <button
-                className="text-ash-500 hover:text-crimson-400 text-sm transition-colors flex-shrink-0"
+                className="text-ash-400 hover:text-crimson-400 text-sm transition-colors flex-shrink-0"
                 onClick={() => remove(idx)}
               >✕</button>
             </div>
@@ -85,7 +85,7 @@ function Attributes({ cosmere, readonly, onUpdate }: {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {COSMERE_ATTR_GROUPS.map(group => (
           <div key={group.label} className="card-inner p-3">
-            <p className="text-ash-500 text-[11px] font-display tracking-widest uppercase mb-2">{group.label}</p>
+            <p className="text-ash-400 text-[11px] font-display tracking-widest uppercase mb-2">{group.label}</p>
             <div className="grid grid-cols-2 gap-2">
               {group.attrs.map(key => {
                 const score = cosmere.attributes[key]
@@ -128,7 +128,7 @@ function Skills({ cosmere, readonly, onUpdate }: {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {byAttr.map(({ attr, skills }) => (
           <div key={attr} className="card-inner p-3">
-            <p className="text-ash-500 text-[11px] font-display tracking-widest uppercase mb-2">
+            <p className="text-ash-400 text-[11px] font-display tracking-widest uppercase mb-2">
               {COSMERE_ATTR_LABELS[attr]}
             </p>
             <div className="space-y-1.5">
@@ -140,7 +140,7 @@ function Skills({ cosmere, readonly, onUpdate }: {
                     <span className="font-mono text-sm text-ash-200 w-7">{formatModifier(bonus)}</span>
                     <span className="text-ash-400 text-sm flex-1">{COSMERE_SKILL_LABELS[key]}</span>
                     {readonly ? (
-                      <span className="font-mono text-xs text-ash-500">rank {rank}</span>
+                      <span className="font-mono text-xs text-ash-400">rank {rank}</span>
                     ) : (
                       <NumInput
                         value={rank}
@@ -156,7 +156,7 @@ function Skills({ cosmere, readonly, onUpdate }: {
           </div>
         ))}
       </div>
-      <p className="text-ash-600 text-xs mt-2">Skill bonus = linked attribute + rank.</p>
+      <p className="text-ash-400 text-xs mt-2">Skill bonus = linked attribute + rank.</p>
     </div>
   )
 }

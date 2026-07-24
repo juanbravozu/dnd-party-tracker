@@ -46,8 +46,8 @@
   }
 
   .input {
-    @apply bg-obsidian-900 border border-obsidian-600 rounded px-3 py-1.5
-           text-ash-100 placeholder-ash-500 text-sm
+    @apply bg-obsidian-900 border border-obsidian-600 rounded px-3 py-2
+           text-ash-100 placeholder-ash-400 text-sm
            focus:outline-none focus:border-ember-500 focus:ring-1 focus:ring-ember-500
            transition-colors duration-150 w-full;
   }
@@ -65,7 +65,7 @@
   }
 
   .stat-label {
-    @apply text-ash-500 text-xs font-display tracking-widest uppercase mt-0.5;
+    @apply text-ash-400 text-xs font-display tracking-widest uppercase mt-0.5;
   }
 
   .hp-bar-bg {
@@ -77,7 +77,7 @@
   }
 
   .section-title {
-    @apply font-display text-xs tracking-widest uppercase text-ash-500 mb-3;
+    @apply font-display text-xs tracking-widest uppercase text-ash-400 mb-3;
   }
 
   .tab {
@@ -113,7 +113,7 @@
   .prose-dnd p  { @apply my-1.5; }
   .prose-dnd strong { @apply text-ash-100 font-semibold; }
   .prose-dnd em     { @apply text-ash-200 italic; }
-  .prose-dnd del    { @apply text-ash-500 line-through; }
+  .prose-dnd del    { @apply text-ash-400 line-through; }
   .prose-dnd code   {
     @apply font-mono text-xs bg-obsidian-900 text-ember-400 px-1.5 py-0.5 rounded;
   }

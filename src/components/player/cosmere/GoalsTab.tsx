@@ -42,7 +42,7 @@ export default function GoalsTab({ character, readonly = false }: Props) {
         </div>
 
         {goals.length === 0 && (
-          <p className="text-ash-600 text-sm text-center py-4">No goals added yet</p>
+          <p className="text-ash-400 text-sm text-center py-4">No goals added yet</p>
         )}
 
         <div className="space-y-2">
@@ -78,7 +78,7 @@ export default function GoalsTab({ character, readonly = false }: Props) {
 
               {!readonly && (
                 <button
-                  className="text-ash-500 hover:text-crimson-400 text-sm transition-colors flex-shrink-0"
+                  className="text-ash-400 hover:text-crimson-400 text-sm transition-colors flex-shrink-0"
                   onClick={() => remove(goal.id)}
                 >✕</button>
               )}

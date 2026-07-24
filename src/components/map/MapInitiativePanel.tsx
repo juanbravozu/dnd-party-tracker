@@ -69,9 +69,9 @@ export default function MapInitiativePanel({ session, partyId, isDM, onClose }: 
       <div className="flex items-center justify-between px-3 py-2 border-b border-obsidian-700 flex-shrink-0">
         <div>
           <p className="font-display text-xs text-ash-300 tracking-wider">Initiative</p>
-          {combatMode && <p className="text-ash-600 text-xs font-mono">Round {round}</p>}
+          {combatMode && <p className="text-ash-400 text-xs font-mono">Round {round}</p>}
         </div>
-        <button onClick={onClose} className="text-ash-500 hover:text-ash-300 text-sm">✕</button>
+        <button onClick={onClose} className="text-ash-400 hover:text-ash-300 text-sm">✕</button>
       </div>
 
       {/* DM combat controls */}
@@ -110,7 +110,7 @@ export default function MapInitiativePanel({ session, partyId, isDM, onClose }: 
       {/* Entry list */}
       <div className="flex-1 overflow-y-auto min-h-0">
         {visibleEntries.length === 0 ? (
-          <p className="text-ash-600 text-xs text-center py-6 px-3">
+          <p className="text-ash-400 text-xs text-center py-6 px-3">
             {isDM ? 'Add combatants from the DM View' : 'No combatants yet'}
           </p>
         ) : (
@@ -129,12 +129,12 @@ export default function MapInitiativePanel({ session, partyId, isDM, onClose }: 
                         : 'border-l-2 border-transparent'
                     }`}
                   >
-                    <span className="font-mono text-xs text-ash-600 w-5 flex-shrink-0 text-right">
+                    <span className="font-mono text-xs text-ash-400 w-5 flex-shrink-0 text-right">
                       {entry.initiative}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className={`text-xs font-display truncate leading-tight ${
-                        isActive ? 'text-ember-300' : isDead ? 'text-ash-600 line-through' : 'text-ash-200'
+                        isActive ? 'text-ember-300' : isDead ? 'text-ash-400 line-through' : 'text-ash-200'
                       }`}>
                         {entry.name}
                       </p>
@@ -166,7 +166,7 @@ export default function MapInitiativePanel({ session, partyId, isDM, onClose }: 
                           className={`flex-1 text-xs py-0.5 rounded border transition-colors ${
                             hpMode === 'damage'
                               ? 'bg-crimson-700/60 border-crimson-600 text-crimson-300'
-                              : 'border-obsidian-600 text-ash-500 hover:border-ash-500'
+                              : 'border-obsidian-600 text-ash-400 hover:border-ash-500'
                           }`}
                         >
                           Dmg
@@ -176,7 +176,7 @@ export default function MapInitiativePanel({ session, partyId, isDM, onClose }: 
                           className={`flex-1 text-xs py-0.5 rounded border transition-colors ${
                             hpMode === 'heal'
                               ? 'bg-jade-500/20 border-jade-600 text-jade-300'
-                              : 'border-obsidian-600 text-ash-500 hover:border-ash-500'
+                              : 'border-obsidian-600 text-ash-400 hover:border-ash-500'
                           }`}
                         >
                           Heal

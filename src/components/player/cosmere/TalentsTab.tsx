@@ -41,7 +41,7 @@ export default function TalentsTab({ character, readonly = false }: Props) {
         </div>
 
         {cosmere.talents.length === 0 && !showForm && (
-          <p className="text-ash-600 text-sm text-center py-4">No talents added yet</p>
+          <p className="text-ash-400 text-sm text-center py-4">No talents added yet</p>
         )}
 
         <div className="space-y-2">
@@ -53,22 +53,22 @@ export default function TalentsTab({ character, readonly = false }: Props) {
               >
                 <div>
                   <span className="text-ash-200 text-sm font-display">{talent.name}</span>
-                  {talent.source && <span className="text-ash-500 text-xs ml-2">({talent.source})</span>}
+                  {talent.source && <span className="text-ash-400 text-xs ml-2">({talent.source})</span>}
                 </div>
                 <div className="flex items-center gap-2">
                   {!readonly && (
                     <>
                       <span
-                        className="text-ash-500 hover:text-ash-200 text-xs"
+                        className="text-ash-400 hover:text-ash-200 text-xs"
                         onClick={e => { e.stopPropagation(); setEditing(talent); setShowForm(true) }}
                       >Edit</span>
                       <span
-                        className="text-ash-500 hover:text-crimson-400 text-xs"
+                        className="text-ash-400 hover:text-crimson-400 text-xs"
                         onClick={e => { e.stopPropagation(); remove(talent.id) }}
                       >✕</span>
                     </>
                   )}
-                  <span className="text-ash-500 text-xs">{expanded === talent.id ? '▲' : '▼'}</span>
+                  <span className="text-ash-400 text-xs">{expanded === talent.id ? '▲' : '▼'}</span>
                 </div>
               </button>
               {expanded === talent.id && (

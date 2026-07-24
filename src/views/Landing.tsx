@@ -79,14 +79,14 @@ function AuthScreen() {
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-ember-600/5 rounded-full blur-3xl" />
       </div>
 
-      <div className="relative w-full max-w-sm animate-fade-in">
+      <main className="relative w-full max-w-sm animate-fade-in">
         {/* Logo */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-obsidian-800 border border-obsidian-600 mb-4 ember-glow">
             <TavernIcon />
           </div>
           <h1 className="font-display text-3xl text-ash-100 mb-1">Tavern</h1>
-          <p className="text-ash-500 text-sm">D&D 5e Companion</p>
+          <p className="text-ash-400 text-sm">D&D 5e Companion</p>
         </div>
 
         <div className="card p-6 space-y-5">
@@ -113,23 +113,25 @@ function AuthScreen() {
           {/* Divider */}
           <div className="flex items-center gap-3">
             <div className="flex-1 border-t border-obsidian-700" />
-            <span className="text-ash-600 text-xs">or</span>
+            <span className="text-ash-400 text-xs">or</span>
             <div className="flex-1 border-t border-obsidian-700" />
           </div>
 
           {/* Email / password form */}
           <div className="space-y-3">
             <div>
-              <label className="label">Email</label>
+              <label className="label" htmlFor="auth-email">Email</label>
               <input
+                id="auth-email"
                 className="input" type="email" placeholder="you@example.com"
                 value={email} onChange={e => setEmail(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleEmail()}
               />
             </div>
             <div>
-              <label className="label">Password</label>
+              <label className="label" htmlFor="auth-password">Password</label>
               <input
+                id="auth-password"
                 className="input" type="password" placeholder="••••••••"
                 value={password} onChange={e => setPassword(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleEmail()}
@@ -137,8 +139,9 @@ function AuthScreen() {
             </div>
             {mode === 'signup' && (
               <div className="animate-slide-up">
-                <label className="label">Confirm Password</label>
+                <label className="label" htmlFor="auth-confirm-password">Confirm Password</label>
                 <input
+                  id="auth-confirm-password"
                   className="input" type="password" placeholder="••••••••"
                   value={confirm} onChange={e => setConfirm(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleEmail()}
@@ -158,7 +161,7 @@ function AuthScreen() {
           {success ? (
             <div className="flex items-center justify-center gap-2 py-2">
               <div className="w-4 h-4 border-2 border-ember-500 border-t-transparent rounded-full animate-spin" />
-              <span className="text-ash-500 text-sm font-display tracking-wider">Loading your dashboard…</span>
+              <span className="text-ash-400 text-sm font-display tracking-wider">Loading your dashboard…</span>
             </div>
           ) : (
             <button className="btn-primary w-full" onClick={handleEmail} disabled={busy || !email || !password}>
@@ -167,10 +170,10 @@ function AuthScreen() {
           )}
         </div>
 
-        <p className="text-center text-ash-600 text-xs mt-4">
+        <p className="text-center text-ash-400 text-xs mt-4">
           Your characters and notes are tied to your account and accessible from any device.
         </p>
-      </div>
+      </main>
     </div>
   )
 }
@@ -245,33 +248,34 @@ function Dashboard() {
 
       <div className="relative w-full max-w-lg animate-fade-in space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-obsidian-800 border border-obsidian-600 ember-glow">
+        <header className="flex flex-wrap items-center justify-between gap-y-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-obsidian-800 border border-obsidian-600 ember-glow flex-shrink-0">
               <TavernIcon />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="font-display text-xl text-ash-100">Tavern</h1>
-              <p className="text-ash-500 text-xs">Welcome back, {displayName}</p>
+              <p className="text-ash-400 text-xs truncate">Welcome back, {displayName}</p>
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <nav aria-label="Account" className="flex items-center gap-4">
             <a
               href="/characters"
-              className="text-ash-500 hover:text-ash-300 text-xs transition-colors font-display tracking-wide"
+              className="text-ash-400 hover:text-ash-300 text-xs transition-colors font-display tracking-wide"
             >
               My Characters
             </a>
             <button
               onClick={signOut}
-              className="text-ash-600 hover:text-ash-400 text-xs transition-colors font-display tracking-wide"
+              className="text-ash-400 hover:text-ash-400 text-xs transition-colors font-display tracking-wide"
             >
               Sign Out
             </button>
-          </div>
-        </div>
+          </nav>
+        </header>
 
         {/* My Parties */}
+        <main className="space-y-6">
         <div>
           <p className="section-title">My Parties</p>
           {loadingParties ? (
@@ -280,8 +284,8 @@ function Dashboard() {
             </div>
           ) : parties.length === 0 ? (
             <div className="card-inner p-6 text-center">
-              <p className="text-ash-500 text-sm">You haven&apos;t joined any parties yet.</p>
-              <p className="text-ash-600 text-xs mt-1">Create one or join with a party code below.</p>
+              <p className="text-ash-400 text-sm">You haven&apos;t joined any parties yet.</p>
+              <p className="text-ash-400 text-xs mt-1">Create one or join with a party code below.</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -305,7 +309,7 @@ function Dashboard() {
                         {characterName && (
                           <>
                             <span className="text-obsidian-600 text-xs">·</span>
-                            <span className="text-ash-500 text-xs">{characterName}</span>
+                            <span className="text-ash-400 text-xs">{characterName}</span>
                           </>
                         )}
                       </div>
@@ -314,10 +318,10 @@ function Dashboard() {
                       <span className={`font-display text-[10px] tracking-wide px-2 py-0.5 rounded-full border ${SYSTEMS[partySystem(party)].pill}`}>
                         {SYSTEMS[partySystem(party)].name}
                       </span>
-                      <span className="font-mono text-xs text-ash-600 bg-obsidian-900 px-2 py-0.5 rounded">
+                      <span className="font-mono text-xs text-ash-400 bg-obsidian-900 px-2 py-0.5 rounded">
                         {party.code}
                       </span>
-                      <span className="text-ash-600 group-hover:text-ash-400 transition-colors text-sm">→</span>
+                      <span className="text-ash-400 group-hover:text-ash-400 transition-colors text-sm">→</span>
                     </div>
                   </div>
                 </button>
@@ -340,8 +344,9 @@ function Dashboard() {
           {tab === 'join' ? (
             <div className="space-y-4 animate-slide-up">
               <div>
-                <label className="label">Party Code</label>
+                <label className="label" htmlFor="join-party-code">Party Code</label>
                 <input
+                  id="join-party-code"
                   className="input font-mono text-lg tracking-widest text-center uppercase"
                   placeholder="ABC123"
                   value={joinCode}
@@ -358,22 +363,22 @@ function Dashboard() {
           ) : (
             <div className="space-y-4 animate-slide-up">
               <div>
-                <label className="label">Party Name</label>
-                <input className="input" placeholder="The Fellowship of the Ring" value={partyName} onChange={e => setPartyName(e.target.value)} />
+                <label className="label" htmlFor="create-party-name">Party Name</label>
+                <input id="create-party-name" className="input" placeholder="The Fellowship of the Ring" value={partyName} onChange={e => setPartyName(e.target.value)} />
               </div>
               <div>
-                <label className="label">Game System</label>
-                <select className="input" value={system} onChange={e => setSystem(e.target.value as GameSystem)}>
+                <label className="label" htmlFor="create-party-system">Game System</label>
+                <select id="create-party-system" className="input" value={system} onChange={e => setSystem(e.target.value as GameSystem)}>
                   {(Object.keys(SYSTEMS) as GameSystem[]).map(id => (
                     <option key={id} value={id}>{SYSTEMS[id].name} — {SYSTEMS[id].tagline}</option>
                   ))}
                 </select>
-                <p className="text-ash-600 text-xs mt-1">This can&apos;t be changed later — it sets the character sheets for the whole party.</p>
+                <p className="text-ash-400 text-xs mt-1">This can&apos;t be changed later — it sets the character sheets for the whole party.</p>
               </div>
               <div>
-                <label className="label">DM Password</label>
-                <input className="input" type="password" placeholder="Only the DM needs this" value={dmPassword} onChange={e => setDmPassword(e.target.value)} />
-                <p className="text-ash-600 text-xs mt-1">Players don&apos;t need a password — only DM access requires it.</p>
+                <label className="label" htmlFor="create-party-dm-password">DM Password</label>
+                <input id="create-party-dm-password" className="input" type="password" placeholder="Only the DM needs this" value={dmPassword} onChange={e => setDmPassword(e.target.value)} />
+                <p className="text-ash-400 text-xs mt-1">Players don&apos;t need a password — only DM access requires it.</p>
               </div>
               {error && <p className="text-crimson-400 text-sm">{error}</p>}
               <button className="btn-primary w-full" onClick={handleCreate} disabled={busy || !partyName.trim() || !dmPassword.trim()}>
@@ -382,6 +387,7 @@ function Dashboard() {
             </div>
           )}
         </div>
+        </main>
       </div>
     </div>
   )
@@ -414,7 +420,7 @@ function FullScreenLoader() {
     <div className="min-h-screen bg-obsidian-950 flex items-center justify-center">
       <div className="text-center">
         <div className="w-8 h-8 border-2 border-ember-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-ash-500 font-display text-sm tracking-wider">Entering the Tavern…</p>
+        <p className="text-ash-400 font-display text-sm tracking-wider">Entering the Tavern…</p>
       </div>
     </div>
   )

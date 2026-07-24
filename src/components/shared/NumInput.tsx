@@ -7,12 +7,14 @@ interface Props {
   className?: string
   placeholder?: string
   title?: string
+  id?: string
+  'aria-label'?: string
   onCommit: (n: number) => void
 }
 
 // Controlled number input that allows an empty intermediate state while typing —
 // otherwise mobile keyboards can't clear a field before typing a replacement value.
-export default function NumInput({ value, min, max, className, placeholder, title, onCommit }: Props) {
+export default function NumInput({ value, min, max, className, placeholder, title, id, onCommit, ...rest }: Props) {
   const [draft, setDraft] = useState<string | null>(null)
   const displayed = draft !== null ? draft : String(value)
 
@@ -29,6 +31,8 @@ export default function NumInput({ value, min, max, className, placeholder, titl
 
   return (
     <input
+      id={id}
+      aria-label={rest['aria-label']}
       className={className}
       type="number"
       inputMode="numeric"

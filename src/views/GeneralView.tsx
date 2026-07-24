@@ -20,7 +20,7 @@ export default function GeneralView() {
   if (fetching) return <Loader />
   if (!party) return (
     <div className="min-h-screen bg-obsidian-950 flex items-center justify-center">
-      <p className="text-ash-500 font-display">Party not found.</p>
+      <p className="text-ash-400 font-display">Party not found.</p>
     </div>
   )
 
@@ -58,20 +58,20 @@ function GeneralDashboard({ party }: { party: Party }) {
   return (
     <div className="min-h-screen bg-obsidian-950 flex flex-col">
       {/* Header */}
-      <div className="border-b border-obsidian-800 px-6 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <header className="border-b border-obsidian-800 px-6 py-3 flex flex-wrap items-center justify-between gap-y-2">
+        <div className="flex items-center gap-3 min-w-0">
           {backLink && (
             <>
-              <a href={backLink.href} className="text-ash-500 hover:text-ash-300 text-sm transition-colors font-display tracking-wide">
+              <a href={backLink.href} className="text-ash-400 hover:text-ash-300 text-sm transition-colors font-display tracking-wide">
                 {backLink.label}
               </a>
               <span className="text-obsidian-600">|</span>
             </>
           )}
-          <h1 className="font-display text-lg text-ash-200">{party.name}</h1>
-          <span className="font-mono text-xs text-ash-600 bg-obsidian-800 px-2 py-0.5 rounded">{party.code}</span>
+          <h1 className="font-display text-lg text-ash-200 truncate">{party.name}</h1>
+          <span className="font-mono text-xs text-ash-400 bg-obsidian-800 px-2 py-0.5 rounded">{party.code}</span>
         </div>
-        <div className="flex items-center gap-3">
+        <nav aria-label="General view" className="flex items-center gap-3">
           {isInCombat && (
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-crimson-500 animate-pulse" />
@@ -84,8 +84,8 @@ function GeneralDashboard({ party }: { party: Party }) {
           >
             🗺 Map
           </a>
-        </div>
-      </div>
+        </nav>
+      </header>
 
       {/* DM Message banner */}
       {session?.dmMessageVisible && session.dmMessage && (
@@ -97,7 +97,7 @@ function GeneralDashboard({ party }: { party: Party }) {
         </div>
       )}
 
-      <div className="flex-1 flex gap-0 overflow-hidden">
+      <main className="flex-1 flex gap-0 overflow-hidden">
         {/* Party HP panel */}
         <div className={`${isInCombat ? 'w-1/2 border-r border-obsidian-800' : 'w-full'} p-6 overflow-y-auto transition-all duration-500`}>
           <p className="section-title">Party</p>
@@ -117,7 +117,7 @@ function GeneralDashboard({ party }: { party: Party }) {
               )
             })}
             {characters.length === 0 && (
-              <p className="text-ash-600 text-sm col-span-full text-center py-8">
+              <p className="text-ash-400 text-sm col-span-full text-center py-8">
                 Waiting for players to create their characters…
               </p>
             )}
@@ -140,12 +140,12 @@ function GeneralDashboard({ party }: { party: Party }) {
                 />
               ))}
               {visibleInitiative.length === 0 && (
-                <p className="text-ash-600 text-sm text-center py-8">No combatants visible</p>
+                <p className="text-ash-400 text-sm text-center py-8">No combatants visible</p>
               )}
             </div>
           </div>
         )}
-      </div>
+      </main>
     </div>
   )
 }
@@ -171,7 +171,7 @@ function CharacterCard({ character, compact, conditions = [], library, acLabel }
       <div className="flex items-start justify-between mb-2">
         <div>
           <p className="font-display text-sm text-ash-100">{character.name || 'Unnamed'}</p>
-          <p className="text-ash-500 text-xs">{identity || '—'}</p>
+          <p className="text-ash-400 text-xs">{identity || '—'}</p>
         </div>
         {isDead && (
           <span className="text-crimson-500 font-display text-[10px] tracking-widest animate-pulse-slow">DOWN</span>
@@ -181,7 +181,7 @@ function CharacterCard({ character, compact, conditions = [], library, acLabel }
       {/* HP display */}
       <div className="mb-1.5">
         <div className="flex items-center justify-between mb-1">
-          <span className="text-ash-500 text-xs">HP</span>
+          <span className="text-ash-400 text-xs">HP</span>
           <div className="flex items-center gap-1.5">
             {hp.temp > 0 && <span className="text-arcane-400 text-xs font-mono">+{hp.temp}</span>}
             <span className={`font-mono text-sm font-medium ${
@@ -198,7 +198,7 @@ function CharacterCard({ character, compact, conditions = [], library, acLabel }
       </div>
 
       {/* Stats row */}
-      <div className="flex gap-3 text-xs text-ash-500">
+      <div className="flex gap-3 text-xs text-ash-400">
         <span>{acLabel} <span className="text-ash-300 font-mono">{character.ac}</span></span>
       </div>
 
@@ -222,13 +222,13 @@ function CharacterCard({ character, compact, conditions = [], library, acLabel }
       {isDead && (
         <div className="mt-2 pt-2 border-t border-obsidian-700 flex justify-center gap-5">
           <div className="flex gap-1 items-center">
-            <span className="text-ash-600 text-[10px]">Success</span>
+            <span className="text-ash-400 text-[10px]">Success</span>
             {[0,1,2].map(i => (
               <div key={i} className={`w-3 h-3 rounded-full border ${i < character.deathSaves.successes ? 'bg-jade-500 border-jade-500' : 'border-ash-600'}`} />
             ))}
           </div>
           <div className="flex gap-1 items-center">
-            <span className="text-ash-600 text-[10px]">Fail</span>
+            <span className="text-ash-400 text-[10px]">Fail</span>
             {[0,1,2].map(i => (
               <div key={i} className={`w-3 h-3 rounded-full border ${i < character.deathSaves.failures ? 'bg-crimson-500 border-crimson-500' : 'border-ash-600'}`} />
             ))}
@@ -270,7 +270,7 @@ function InitiativeCard({ entry, isActive, library, acLabel }: {
             <span className={`font-display text-sm truncate ${isActive ? 'text-ash-100' : 'text-ash-300'}`}>
               {entry.name}
             </span>
-            <span className="text-ash-500 text-xs ml-2 flex-shrink-0">{acLabel} {entry.ac}</span>
+            <span className="text-ash-400 text-xs ml-2 flex-shrink-0">{acLabel} {entry.ac}</span>
           </div>
 
           {/* HP bar */}
@@ -278,7 +278,7 @@ function InitiativeCard({ entry, isActive, library, acLabel }: {
             <div className="flex-1 h-1.5 rounded-full bg-obsidian-700 overflow-hidden">
               <div className={`h-full rounded-full transition-all duration-500 ${barColor}`} style={{ width: `${pct}%` }} />
             </div>
-            <span className="font-mono text-xs text-ash-500 flex-shrink-0">{entry.hp.current}/{entry.hp.max}</span>
+            <span className="font-mono text-xs text-ash-400 flex-shrink-0">{entry.hp.current}/{entry.hp.max}</span>
           </div>
 
           {/* Conditions */}
@@ -289,7 +289,7 @@ function InitiativeCard({ entry, isActive, library, acLabel }: {
                 const name = def?.name ?? item.conditionId
                 const level = item.level ?? 1
                 return (
-                  <span key={item.conditionId} className="text-[10px] px-1.5 py-0.5 rounded-full border border-ash-600 text-ash-500">
+                  <span key={item.conditionId} className="text-[10px] px-1.5 py-0.5 rounded-full border border-ash-600 text-ash-400">
                     {name}{def?.hasLevels ? ` · ${level}` : ''}
                   </span>
                 )
@@ -307,7 +307,7 @@ function Loader() {
     <div className="min-h-screen bg-obsidian-950 flex items-center justify-center">
       <div className="text-center">
         <div className="w-8 h-8 border-2 border-ember-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-ash-500 font-display text-sm tracking-wider">Opening the stage…</p>
+        <p className="text-ash-400 font-display text-sm tracking-wider">Opening the stage…</p>
       </div>
     </div>
   )

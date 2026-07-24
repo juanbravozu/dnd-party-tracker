@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Cinzel', 'serif'],
+        display: ['Metamorphous', 'serif'],
         body: ['Crimson Pro', 'serif'],
         mono: ['JetBrains Mono', 'monospace'],
       },

@@ -79,7 +79,7 @@ export default function EncounterManager({ encounters, partyId }: Props) {
       <div className="space-y-4 animate-slide-up">
         <div className="flex items-center justify-between">
           <p className="section-title mb-0">{creating ? 'New Encounter' : 'Edit Encounter'}</p>
-          <button className="text-ash-500 hover:text-ash-300 text-sm" onClick={() => { setEditing(null); setCreating(false) }}>Cancel</button>
+          <button className="text-ash-400 hover:text-ash-300 text-sm" onClick={() => { setEditing(null); setCreating(false) }}>Cancel</button>
         </div>
 
         <div className="space-y-3">
@@ -100,7 +100,7 @@ export default function EncounterManager({ encounters, partyId }: Props) {
           </div>
 
           {/* Table header */}
-          <div className="grid grid-cols-12 gap-1 text-ash-600 text-xs font-display tracking-wider px-1 mb-1">
+          <div className="grid grid-cols-12 gap-1 text-ash-400 text-xs font-display tracking-wider px-1 mb-1">
             <span className="col-span-3">Name</span>
             <span className="col-span-2">Type</span>
             <span className="col-span-1 text-center">HP</span>
@@ -121,7 +121,7 @@ export default function EncounterManager({ encounters, partyId }: Props) {
                 <NumInput className="input col-span-1 text-xs font-mono text-center" value={c.ac} onCommit={n => updateCreature(idx, { ac: n })} />
                 <NumInput className="input col-span-2 text-xs font-mono text-center" value={c.initiativeBonus} onCommit={n => updateCreature(idx, { initiativeBonus: n })} />
                 <NumInput className="input col-span-2 text-xs font-mono text-center" min={1} max={20} value={c.quantity} onCommit={n => updateCreature(idx, { quantity: n })} />
-                <button className="col-span-1 text-ash-600 hover:text-crimson-400 text-sm transition-colors text-center" onClick={() => removeCreature(idx)}>✕</button>
+                <button className="col-span-1 text-ash-400 hover:text-crimson-400 text-sm transition-colors text-center" onClick={() => removeCreature(idx)}>✕</button>
               </div>
             ))}
           </div>
@@ -145,8 +145,8 @@ export default function EncounterManager({ encounters, partyId }: Props) {
 
       {encounters.length === 0 ? (
         <div className="card-inner p-6 text-center">
-          <p className="text-ash-600 text-sm">No encounters saved yet.</p>
-          <p className="text-ash-600 text-xs mt-1">Build encounters ahead of time so you can load them instantly during combat.</p>
+          <p className="text-ash-400 text-sm">No encounters saved yet.</p>
+          <p className="text-ash-400 text-xs mt-1">Build encounters ahead of time so you can load them instantly during combat.</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -158,30 +158,30 @@ export default function EncounterManager({ encounters, partyId }: Props) {
               >
                 <div>
                   <span className="font-display text-sm text-ash-200">{enc.name}</span>
-                  <span className="text-ash-600 text-xs ml-2">
+                  <span className="text-ash-400 text-xs ml-2">
                     {enc.creatures.reduce((s, c) => s + c.quantity, 0)} creatures
                   </span>
                 </div>
                 <div className="flex gap-2 items-center">
                   <button
-                    className="text-ash-500 hover:text-ash-200 text-xs transition-colors"
+                    className="text-ash-400 hover:text-ash-200 text-xs transition-colors"
                     onClick={e => { e.stopPropagation(); setEditing(enc); setCreating(false) }}
                   >Edit</button>
                   <button
-                    className="text-ash-500 hover:text-crimson-400 text-xs transition-colors"
+                    className="text-ash-400 hover:text-crimson-400 text-xs transition-colors"
                     onClick={e => { e.stopPropagation(); remove(enc.id) }}
                   >Delete</button>
-                  <span className="text-ash-600 text-xs">{expandedId === enc.id ? '▲' : '▼'}</span>
+                  <span className="text-ash-400 text-xs">{expandedId === enc.id ? '▲' : '▼'}</span>
                 </div>
               </button>
               {expandedId === enc.id && (
                 <div className="border-t border-obsidian-700 px-3 py-2">
-                  {enc.description && <p className="text-ash-500 text-xs mb-2 italic">{enc.description}</p>}
+                  {enc.description && <p className="text-ash-400 text-xs mb-2 italic">{enc.description}</p>}
                   <div className="space-y-1">
                     {enc.creatures.map(c => (
                       <div key={c.id} className="flex items-center gap-3 text-xs text-ash-400">
                         <span className="text-ash-300">{c.quantity > 1 ? `${c.quantity}× ` : ''}{c.name}</span>
-                        <span className="text-ash-600">{c.type}</span>
+                        <span className="text-ash-400">{c.type}</span>
                         <span className="font-mono">HP {c.maxHp}</span>
                         <span className="font-mono">AC {c.ac}</span>
                         {c.initiativeBonus !== 0 && <span className="font-mono">Init {c.initiativeBonus >= 0 ? '+' : ''}{c.initiativeBonus}</span>}

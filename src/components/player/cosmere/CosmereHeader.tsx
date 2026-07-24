@@ -66,24 +66,34 @@ export default function CosmereHeader({ character, readonly = false }: Props) {
       {/* Token avatar */}
       <div className="flex items-center gap-4">
         <div className="relative flex-shrink-0">
-          <div
-            className={`w-14 h-14 rounded-full overflow-hidden border-2 border-obsidian-600 flex items-center justify-center text-xl font-display font-bold ${
-              !readonly ? 'group cursor-pointer hover:border-ember-500 transition-colors' : ''
-            }`}
-            style={{ background: character.tokenImageUrl ? undefined : tokenColor }}
-            onClick={!readonly ? () => tokenFileRef.current?.click() : undefined}
-          >
-            {character.tokenImageUrl ? (
-              <img src={character.tokenImageUrl} alt="Token" className="w-full h-full object-cover" />
-            ) : (
-              <span className="text-white/90">{initial}</span>
-            )}
-            {uploadingToken && (
-              <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              </div>
-            )}
-          </div>
+          {readonly ? (
+            <div className="w-14 h-14 rounded-full overflow-hidden border-2 border-obsidian-600 flex items-center justify-center text-xl font-display font-bold" style={{ background: character.tokenImageUrl ? undefined : tokenColor }}>
+              {character.tokenImageUrl ? (
+                <img src={character.tokenImageUrl} alt="Token" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-white/90">{initial}</span>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="w-14 h-14 rounded-full overflow-hidden border-2 border-obsidian-600 flex items-center justify-center text-xl font-display font-bold group hover:border-ember-500 transition-colors"
+              style={{ background: character.tokenImageUrl ? undefined : tokenColor }}
+              onClick={() => tokenFileRef.current?.click()}
+              aria-label={character.tokenImageUrl ? 'Change token image' : 'Upload token image'}
+            >
+              {character.tokenImageUrl ? (
+                <img src={character.tokenImageUrl} alt="Token" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-white/90">{initial}</span>
+              )}
+              {uploadingToken && (
+                <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                </div>
+              )}
+            </button>
+          )}
           {!readonly && (
             <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 bg-obsidian-800 border border-obsidian-600 rounded-full flex items-center justify-center pointer-events-none">
               <span className="text-ash-400 text-xs leading-none">✎</span>
@@ -92,7 +102,7 @@ export default function CosmereHeader({ character, readonly = false }: Props) {
         </div>
         <div className="min-w-0">
           <p className="label mb-0.5">Map Token</p>
-          <p className="text-ash-500 text-xs leading-snug">
+          <p className="text-ash-400 text-xs leading-snug">
             {readonly
               ? (character.tokenImageUrl ? 'Custom token image set' : 'Using default token')
               : (character.tokenImageUrl ? 'Click to change image' : 'Click to upload a token image')}
@@ -113,6 +123,7 @@ export default function CosmereHeader({ character, readonly = false }: Props) {
                        font-display text-2xl text-ash-100 w-full pb-1 placeholder-ash-600"
             value={character.name}
             placeholder="Character Name"
+            aria-label="Character Name"
             onChange={e => updateName(e.target.value)}
           />
         )}
@@ -121,11 +132,12 @@ export default function CosmereHeader({ character, readonly = false }: Props) {
       {/* Path, Ancestry, Level */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <div>
-          <label className="label">Path</label>
+          <label className="label" htmlFor="cosmere-path">Path</label>
           {readonly ? (
             <p className="text-ash-200 text-sm">{cosmere.path || '—'}</p>
           ) : (
             <input
+              id="cosmere-path"
               className="input"
               value={cosmere.path}
               placeholder="e.g. Windrunner"
@@ -135,11 +147,11 @@ export default function CosmereHeader({ character, readonly = false }: Props) {
         </div>
 
         <div>
-          <label className="label">Ancestry</label>
+          <label className="label" htmlFor="cosmere-ancestry">Ancestry</label>
           {readonly ? (
             <p className="text-ash-200 text-sm">{cosmere.ancestry || '—'}</p>
           ) : (
-            <select className="input" value={cosmere.ancestry} onChange={e => updateCosmere({ ancestry: e.target.value })}>
+            <select id="cosmere-ancestry" className="input" value={cosmere.ancestry} onChange={e => updateCosmere({ ancestry: e.target.value })}>
               <option value="">Select…</option>
               {ANCESTRIES.map(a => <option key={a} value={a}>{a}</option>)}
             </select>
@@ -147,11 +159,12 @@ export default function CosmereHeader({ character, readonly = false }: Props) {
         </div>
 
         <div>
-          <label className="label">Level</label>
+          <label className="label" htmlFor="cosmere-level">Level</label>
           {readonly ? (
             <p className="text-ash-200 text-sm">{character.level}</p>
           ) : (
             <NumInput
+              id="cosmere-level"
               className="input text-center font-mono"
               min={1}
               value={character.level}
@@ -164,11 +177,12 @@ export default function CosmereHeader({ character, readonly = false }: Props) {
       {/* Purpose & Obstacle */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div>
-          <label className="label">Purpose</label>
+          <label className="label" htmlFor="cosmere-purpose">Purpose</label>
           {readonly ? (
             <p className="text-ash-300 text-sm whitespace-pre-wrap">{cosmere.purpose || '—'}</p>
           ) : (
             <input
+              id="cosmere-purpose"
               className="input"
               value={cosmere.purpose}
               placeholder="Your driving purpose…"
@@ -177,11 +191,12 @@ export default function CosmereHeader({ character, readonly = false }: Props) {
           )}
         </div>
         <div>
-          <label className="label">Obstacle</label>
+          <label className="label" htmlFor="cosmere-obstacle">Obstacle</label>
           {readonly ? (
             <p className="text-ash-300 text-sm whitespace-pre-wrap">{cosmere.obstacle || '—'}</p>
           ) : (
             <input
+              id="cosmere-obstacle"
               className="input"
               value={cosmere.obstacle}
               placeholder="What stands in your way…"

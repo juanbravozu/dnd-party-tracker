@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useToast } from '../hooks/useToast'
 import { PartyProvider, useParty } from '../hooks/useParty'
 import { getPartyByCode, getOrCreateSession, updateSession, subscribeEncounters, subscribeCustomConditions, subscribeConditionRules } from '../lib/db'
 import type { Character, Party, Encounter, CustomCondition, ConditionRule } from '../types'
@@ -59,6 +60,7 @@ export default function DMView() {
 
 function DMDashboard({ party, userId }: { party: Party; userId: string }) {
   const { session, characters, partyId } = useParty()
+  const { showToast } = useToast()
   const [encounters, setEncounters] = useState<Encounter[]>([])
   const [customConditions, setCustomConditions] = useState<CustomCondition[]>([])
   const [conditionRules, setConditionRules] = useState<ConditionRule[]>([])
@@ -106,6 +108,11 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
       setMessageVisible(session.dmMessageVisible)
     }
   }, [session?.dmMessage, session?.dmMessageVisible])
+
+  function copyPartyCode() {
+    navigator.clipboard.writeText(party.code)
+    showToast({ duration: 'short', message: 'Party code copied to clipboard!', variant: 'success' })
+  }
 
   async function toggleCombat() {
     if (!session) return
@@ -157,13 +164,13 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
   return (
     <div className="min-h-screen bg-obsidian-950">
       {/* Top bar */}
-      <div className="sticky top-0 z-20 bg-obsidian-900/95 backdrop-blur border-b border-obsidian-700 px-4 py-2">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div>
+      <header className="sticky top-0 z-20 bg-obsidian-900/95 backdrop-blur border-b border-obsidian-700 px-4 py-2">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-y-2">
+          <div className="min-w-0">
             <p className="font-display text-xs text-ember-400 tracking-widest">DUNGEON MASTER</p>
-            <p className="font-display text-sm text-ash-200">{party.name}</p>
+            <p className="font-display text-sm text-ash-200 truncate">{party.name}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <nav aria-label="DM tools" className="flex items-center gap-3">
             <button
               onClick={toggleCombat}
               className={`px-3 py-1.5 rounded text-xs font-display tracking-wider transition-all ${
@@ -178,13 +185,18 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
             <a href={`/party/${party.code}/general`} target="_blank" rel="noreferrer" className="btn-ghost text-xs">
               General View ↗
             </a>
-            <span className="font-mono text-xs text-ash-600 bg-obsidian-800 px-2 py-1 rounded">{party.code}</span>
+            <span 
+              onClick={copyPartyCode}
+              className="font-mono text-xs text-ash-400 bg-obsidian-800 px-2 py-1 rounded cursor-pointer hover:bg-obsidian-700 transition-colors"
+            >
+              {party.code}
+            </span>
             <AccountMenu />
-          </div>
+          </nav>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-5xl mx-auto px-4 py-5 space-y-5">
+      <main className="max-w-5xl mx-auto px-4 py-5 space-y-5">
         {/* DM Message broadcaster */}
         <div className="card p-4">
           <p className="section-title">DM Message → General View</p>
@@ -260,7 +272,7 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
               <div>
                 <div className="mb-4">
                   <p className="section-title mb-0">My Notes</p>
-                  <p className="text-ash-600 text-xs mt-0.5">Private — only you can see these</p>
+                  <p className="text-ash-400 text-xs mt-0.5">Private — only you can see these</p>
                 </div>
                 <NotesList
                   ownerId={userId}
@@ -271,7 +283,7 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
             )}
           </div>
         </div>
-      </div>
+      </main>
 
       {/* Character sheet modal */}
       {sheetChar && (
@@ -351,7 +363,7 @@ function Loader() {
     <div className="min-h-screen bg-obsidian-950 flex items-center justify-center">
       <div className="text-center">
         <div className="w-8 h-8 border-2 border-ember-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-ash-500 font-display text-sm tracking-wider">Loading DM dashboard…</p>
+        <p className="text-ash-400 font-display text-sm tracking-wider">Loading DM dashboard…</p>
       </div>
     </div>
   )

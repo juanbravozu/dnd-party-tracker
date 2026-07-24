@@ -72,12 +72,12 @@ export default function InventoryTab({ character, readonly = false }: Props) {
         </div>
 
         {items.length === 0 && editingId === null && (
-          <p className="text-ash-600 text-sm text-center py-4">No items added yet</p>
+          <p className="text-ash-400 text-sm text-center py-4">No items added yet</p>
         )}
 
         {items.length > 0 && (
           <div className="space-y-2">
-            <div className="grid grid-cols-12 gap-2 text-ash-600 text-xs font-display tracking-wider px-1 mb-1">
+            <div className="grid grid-cols-12 gap-2 text-ash-400 text-xs font-display tracking-wider px-1 mb-1">
               <span className="col-span-4">Name</span>
               <span className="col-span-3">Category</span>
               <span className="col-span-1 text-center">Qty</span>
@@ -94,8 +94,8 @@ export default function InventoryTab({ character, readonly = false }: Props) {
                 <span className="col-span-1 text-center font-mono text-sm text-ash-300">{item.weight}</span>
                 {!readonly && (
                   <div className="col-span-2 flex gap-1 justify-end">
-                    <button className="text-ash-500 hover:text-ash-200 text-xs transition-colors" onClick={() => openEdit(item)}>Edit</button>
-                    <button className="text-ash-500 hover:text-crimson-400 text-xs transition-colors" onClick={() => remove(item.id)}>✕</button>
+                    <button className="text-ash-400 hover:text-ash-200 text-xs transition-colors" onClick={() => openEdit(item)}>Edit</button>
+                    <button className="text-ash-400 hover:text-crimson-400 text-xs transition-colors" onClick={() => remove(item.id)}>✕</button>
                   </div>
                 )}
               </div>

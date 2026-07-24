@@ -90,7 +90,7 @@ export default function MarkdownEditor({ value, onChange, placeholder, minHeight
         <div className="flex-1" />
 
         {/* Saving indicator */}
-        {saving && <span className="text-ash-600 text-xs mr-2">Saving…</span>}
+        {saving && <span className="text-ash-400 text-xs mr-2">Saving…</span>}
 
         {/* Edit / Preview toggle */}
         <div className="flex rounded overflow-hidden border border-obsidian-700">
@@ -98,7 +98,7 @@ export default function MarkdownEditor({ value, onChange, placeholder, minHeight
             type="button"
             onClick={() => setPreview(false)}
             className={`px-2.5 py-0.5 text-xs font-display tracking-wide transition-colors ${
-              !preview ? 'bg-obsidian-700 text-ash-200' : 'text-ash-500 hover:text-ash-300'
+              !preview ? 'bg-obsidian-700 text-ash-200' : 'text-ash-400 hover:text-ash-300'
             }`}
           >
             Edit
@@ -107,7 +107,7 @@ export default function MarkdownEditor({ value, onChange, placeholder, minHeight
             type="button"
             onClick={() => setPreview(true)}
             className={`px-2.5 py-0.5 text-xs font-display tracking-wide transition-colors ${
-              preview ? 'bg-obsidian-700 text-ash-200' : 'text-ash-500 hover:text-ash-300'
+              preview ? 'bg-obsidian-700 text-ash-200' : 'text-ash-400 hover:text-ash-300'
             }`}
           >
             Preview
@@ -120,7 +120,7 @@ export default function MarkdownEditor({ value, onChange, placeholder, minHeight
         <div style={{ minHeight }} className="px-1 py-2 overflow-y-auto">
           {value.trim()
             ? <MarkdownRenderer content={value} />
-            : <p className="text-ash-600 text-sm italic">Nothing to preview yet.</p>
+            : <p className="text-ash-400 text-sm italic">Nothing to preview yet.</p>
           }
         </div>
       ) : (

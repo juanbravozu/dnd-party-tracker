@@ -64,7 +64,7 @@ export default function DmTokensPanel({
     <div className="h-full flex flex-col bg-obsidian-900 border-r border-obsidian-700 w-64 flex-shrink-0">
       <div className="flex items-center justify-between px-3 py-2 border-b border-obsidian-700 flex-shrink-0">
         <p className="font-display text-xs text-ash-300 tracking-wider">Tokens</p>
-        <button onClick={onClose} className="text-ash-500 hover:text-ash-300 text-sm">✕</button>
+        <button onClick={onClose} className="text-ash-400 hover:text-ash-300 text-sm">✕</button>
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0 p-3 space-y-4">
@@ -87,7 +87,7 @@ export default function DmTokensPanel({
 
         {/* Create token */}
         <div className="space-y-3">
-          <p className="font-display text-xs text-ash-500 tracking-wider">Place New Token</p>
+          <p className="font-display text-xs text-ash-400 tracking-wider">Place New Token</p>
 
           <div>
             <label className="label mb-1">Name</label>
@@ -124,7 +124,7 @@ export default function DmTokensPanel({
             <div className="grid grid-cols-4 gap-1.5 mb-2">
               <button
                 onClick={() => setSelectedPoolImage(null)}
-                className={`w-14 h-14 rounded border-2 flex items-center justify-center text-ash-500 text-xs transition-colors ${
+                className={`w-14 h-14 rounded border-2 flex items-center justify-center text-ash-400 text-xs transition-colors ${
                   !selectedPoolImage ? 'border-ember-500 bg-ember-500/10' : 'border-obsidian-600 hover:border-obsidian-400'
                 }`}
               >
@@ -150,7 +150,7 @@ export default function DmTokensPanel({
               ))}
             </div>
             {uploadingImg ? (
-              <p className="text-ash-500 text-xs">Uploading…</p>
+              <p className="text-ash-400 text-xs">Uploading…</p>
             ) : (
               <button className="btn-ghost w-full text-xs" onClick={() => tokenImgRef.current?.click()}>
                 + Upload to Pool

@@ -136,7 +136,7 @@ function SpellSlots({ character, readonly }: Props) {
           if (readonly && slot.max === 0) return null
           return (
             <div key={level} className="flex items-center gap-3">
-              <span className="text-ash-500 text-xs font-display w-7 flex-shrink-0">{LEVEL_LABELS[i]}</span>
+              <span className="text-ash-400 text-xs font-display w-7 flex-shrink-0">{LEVEL_LABELS[i]}</span>
               <div className="flex gap-1.5 flex-1 flex-wrap">
                 {Array.from({ length: slot.max }).map((_, idx) => (
                   <button
@@ -151,7 +151,7 @@ function SpellSlots({ character, readonly }: Props) {
                   />
                 ))}
                 {slot.max === 0 && !readonly && (
-                  <span className="text-ash-600 text-xs self-center">—</span>
+                  <span className="text-ash-400 text-xs self-center">—</span>
                 )}
               </div>
               {!readonly && (
@@ -164,7 +164,7 @@ function SpellSlots({ character, readonly }: Props) {
                 />
               )}
               {slot.max > 0 && (
-                <span className="text-ash-500 text-xs w-12 text-right flex-shrink-0">
+                <span className="text-ash-400 text-xs w-12 text-right flex-shrink-0">
                   {slot.max - slot.used}/{slot.max}
                 </span>
               )}
@@ -274,14 +274,14 @@ function SpellList({ character, readonly }: Props) {
       )}
 
       {spells.length === 0 && editingId === null && (
-        <p className="text-ash-600 text-sm text-center py-4">No spells added yet</p>
+        <p className="text-ash-400 text-sm text-center py-4">No spells added yet</p>
       )}
 
       {/* Grouped spell list */}
       <div className="space-y-4">
         {Object.entries(grouped).map(([lvl, group]) => (
           <div key={lvl}>
-            <p className="text-ash-600 text-xs font-display tracking-widest uppercase mb-1.5">
+            <p className="text-ash-400 text-xs font-display tracking-widest uppercase mb-1.5">
               {lvl === '0' ? 'Cantrips' : `${LEVEL_LABELS[parseInt(lvl)-1]} Level`}
             </p>
             <div className="space-y-1">
@@ -304,7 +304,7 @@ function SpellList({ character, readonly }: Props) {
                       onClick={() => setExpandedId(expandedId === spell.id ? null : spell.id)}
                     >
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-sm font-display ${!spell.prepared && spell.level > 0 ? 'text-ash-500' : 'text-ash-200'}`}>
+                        <span className={`text-sm font-display ${!spell.prepared && spell.level > 0 ? 'text-ash-400' : 'text-ash-200'}`}>
                           {spell.name}
                         </span>
                         <span className={`text-[10px] font-display tracking-wide ${schoolColors[spell.school]}`}>
@@ -313,7 +313,7 @@ function SpellList({ character, readonly }: Props) {
                         {spell.ritual && <span className="text-[10px] text-amber-500 border border-amber-600/40 px-1 rounded">ritual</span>}
                         {spell.concentration && <span className="text-[10px] text-arcane-400 border border-arcane-500/40 px-1 rounded">conc.</span>}
                       </div>
-                      <div className="flex gap-3 mt-0.5 text-ash-600 text-xs">
+                      <div className="flex gap-3 mt-0.5 text-ash-400 text-xs">
                         <span>{spell.castingTime}</span>
                         <span>{spell.range}</span>
                         <span>{spell.duration}</span>
@@ -322,8 +322,8 @@ function SpellList({ character, readonly }: Props) {
 
                     {!readonly && (
                       <div className="flex gap-1 flex-shrink-0">
-                        <button className="text-ash-600 hover:text-ash-300 text-xs transition-colors" onClick={() => openEdit(spell)}>Edit</button>
-                        <button className="text-ash-600 hover:text-crimson-400 text-xs transition-colors" onClick={() => remove(spell.id)}>✕</button>
+                        <button className="text-ash-400 hover:text-ash-300 text-xs transition-colors" onClick={() => openEdit(spell)}>Edit</button>
+                        <button className="text-ash-400 hover:text-crimson-400 text-xs transition-colors" onClick={() => remove(spell.id)}>✕</button>
                       </div>
                     )}
                   </div>
@@ -331,8 +331,8 @@ function SpellList({ character, readonly }: Props) {
                   {/* Expanded description */}
                   {expandedId === spell.id && (
                     <div className="px-3 pb-3 border-t border-obsidian-700 pt-2 space-y-1.5">
-                      <p className="text-ash-500 text-xs"><span className="text-ash-400">Components:</span> {spell.components}</p>
-                      {spell.damage && <p className="text-ash-500 text-xs"><span className="text-ash-400">Damage:</span> <span className="font-mono text-ember-400">{spell.damage}</span>{spell.saveType && <span className="text-ash-500"> · {spell.saveType} save</span>}</p>}
+                      <p className="text-ash-400 text-xs"><span className="text-ash-400">Components:</span> {spell.components}</p>
+                      {spell.damage && <p className="text-ash-400 text-xs"><span className="text-ash-400">Damage:</span> <span className="font-mono text-ember-400">{spell.damage}</span>{spell.saveType && <span className="text-ash-400"> · {spell.saveType} save</span>}</p>}
                       <p className="text-ash-400 text-sm leading-relaxed whitespace-pre-wrap">{spell.description}</p>
                     </div>
                   )}

@@ -73,7 +73,7 @@ export default function HpAdjuster({ character }: Props) {
           <p className="label">Hit Points</p>
           <div className="flex items-baseline gap-1.5">
             <span className="font-mono text-4xl font-medium text-ash-100">{hp.current}</span>
-            <span className="text-ash-500 text-lg">/</span>
+            <span className="text-ash-400 text-lg">/</span>
             <NumInput
               className="w-14 bg-transparent font-mono text-2xl text-ash-400 border-b border-obsidian-600 focus:border-ember-500 outline-none text-center"
               min={0}
@@ -87,7 +87,7 @@ export default function HpAdjuster({ character }: Props) {
             )}
           </div>
           {hp.max === 0 && (
-            <p className="text-ash-600 text-xs mt-1">↑ Set your max HP first</p>
+            <p className="text-ash-400 text-xs mt-1">↑ Set your max HP first</p>
           )}
         </div>
         {hp.current === 0 && hp.max > 0 && (
@@ -148,7 +148,7 @@ export default function HpAdjuster({ character }: Props) {
       </div>
 
       {mode === 'temp' && (
-        <p className="text-ash-600 text-xs">
+        <p className="text-ash-400 text-xs">
           Temp HP doesn&apos;t stack — keeps the higher value.
         </p>
       )}

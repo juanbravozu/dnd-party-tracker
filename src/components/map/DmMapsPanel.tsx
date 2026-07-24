@@ -45,12 +45,12 @@ export default function DmMapsPanel({ partyId, maps, activeMapId, onMapSelect, o
     <div className="h-full flex flex-col bg-obsidian-900 border-r border-obsidian-700 w-56 flex-shrink-0">
       <div className="flex items-center justify-between px-3 py-2 border-b border-obsidian-700 flex-shrink-0">
         <p className="font-display text-xs text-ash-300 tracking-wider">Maps</p>
-        <button onClick={onClose} className="text-ash-500 hover:text-ash-300 text-sm">✕</button>
+        <button onClick={onClose} className="text-ash-400 hover:text-ash-300 text-sm">✕</button>
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-1">
         {maps.length === 0 && (
-          <p className="text-ash-600 text-xs text-center py-4">No maps uploaded yet</p>
+          <p className="text-ash-400 text-xs text-center py-4">No maps uploaded yet</p>
         )}
         {maps.map(m => (
           <button
@@ -75,7 +75,7 @@ export default function DmMapsPanel({ partyId, maps, activeMapId, onMapSelect, o
             <div className="h-1.5 rounded-full bg-obsidian-700 overflow-hidden mb-1">
               <div className="h-full bg-ember-500 rounded-full transition-all" style={{ width: `${uploadProgress}%` }} />
             </div>
-            <p className="text-ash-500 text-xs text-center">{uploadProgress}%</p>
+            <p className="text-ash-400 text-xs text-center">{uploadProgress}%</p>
           </div>
         ) : (
           <button className="btn-ghost w-full text-xs" onClick={() => fileRef.current?.click()}>

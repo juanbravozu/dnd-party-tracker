@@ -509,7 +509,7 @@ export default function MapCanvas({
       {!activeMap && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="text-center">
-            <p className="font-display text-ash-600 text-sm tracking-wider">No map loaded</p>
+            <p className="font-display text-ash-400 text-sm tracking-wider">No map loaded</p>
             {isDM && <p className="text-ash-700 text-xs mt-1">Upload a map using the toolbar</p>}
           </div>
         </div>

@@ -87,19 +87,19 @@ export default function CharacterView() {
   return (
     <div className="min-h-screen bg-obsidian-950">
       {/* Top bar */}
-      <div className="sticky top-0 z-10 bg-obsidian-900/95 backdrop-blur border-b border-obsidian-700 px-4 py-2">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <a href="/characters" className="text-ash-500 hover:text-ash-300 text-sm transition-colors" title="My Characters">←</a>
-            <div>
-              <p className="font-display text-xs text-ash-500 tracking-widest">
+      <header className="sticky top-0 z-10 bg-obsidian-900/95 backdrop-blur border-b border-obsidian-700 px-4 py-2">
+        <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-y-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <a href="/characters" className="text-ash-400 hover:text-ash-300 text-sm transition-colors" aria-label="My Characters" title="My Characters">←</a>
+            <div className="min-w-0">
+              <p className="font-display text-xs text-ash-400 tracking-widest truncate">
                 {SYSTEMS[system].name} · Library
               </p>
-              <p className="font-display text-sm text-ash-200">{character.name || 'New Character'}</p>
+              <p className="font-display text-sm text-ash-200 truncate">{character.name || 'New Character'}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-ash-500 text-xs font-display">
+            <span className="text-ash-400 text-xs font-display">
               {system === 'cosmere'
                 ? `${labels.level} ${character.level} ${character.cosmere?.path || 'Radiant'}`
                 : `${labels.level} ${character.level} ${character.class || 'Adventurer'}`}
@@ -107,9 +107,9 @@ export default function CharacterView() {
             <AccountMenu />
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-3xl mx-auto px-4 py-5 space-y-5">
+      <main className="max-w-3xl mx-auto px-4 py-5 space-y-5">
         {/* Party attachment banner */}
         {party ? (
           <div className="card-inner p-3 flex items-center justify-between gap-3">
@@ -122,7 +122,7 @@ export default function CharacterView() {
           </div>
         ) : (
           <div className="card-inner p-3">
-            <p className="text-ash-500 text-sm">
+            <p className="text-ash-400 text-sm">
               Not attached to a party. Join a party and pick this character from your library to play it there.
             </p>
           </div>
@@ -175,7 +175,7 @@ export default function CharacterView() {
             )}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   )
 }
@@ -185,7 +185,7 @@ function Loader() {
     <div className="min-h-screen bg-obsidian-950 flex items-center justify-center">
       <div className="text-center">
         <div className="w-8 h-8 border-2 border-ember-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-ash-500 font-display text-sm tracking-wider">Loading character…</p>
+        <p className="text-ash-400 font-display text-sm tracking-wider">Loading character…</p>
       </div>
     </div>
   )

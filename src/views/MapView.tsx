@@ -44,7 +44,7 @@ export default function MapView() {
   if (loading || fetching) return <Loader />
   if (!party || !user) return (
     <div className="min-h-screen bg-obsidian-950 flex items-center justify-center">
-      <p className="text-ash-500">Party not found.</p>
+      <p className="text-ash-400">Party not found.</p>
     </div>
   )
 
@@ -274,7 +274,7 @@ function MapRoom({ party, isDM, currentUserId }: { party: Party; isDM: boolean; 
   return (
     <div className="h-screen bg-obsidian-950 flex flex-col overflow-hidden">
       {/* Top bar */}
-      <div className="flex-shrink-0 bg-obsidian-900/95 backdrop-blur border-b border-obsidian-700 px-4 py-2 flex items-center justify-between gap-2">
+      <header className="flex-shrink-0 bg-obsidian-900/95 backdrop-blur border-b border-obsidian-700 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
         {(() => {
           const role = localStorage.getItem(`role_${party.code}`)
           const uid  = localStorage.getItem(`uid_${party.code}`)
@@ -283,20 +283,22 @@ function MapRoom({ party, isDM, currentUserId }: { party: Party; isDM: boolean; 
             : uid ? { href: `/party/${party.code}/player/${uid}`, label: '← My Character' } : null
           return (
             <div className="flex items-center gap-3 min-w-0">
-              {backLink && (
-                <>
-                  <a href={backLink.href} className="text-ash-500 hover:text-ash-300 text-sm transition-colors font-display tracking-wide whitespace-nowrap">
-                    {backLink.label}
-                  </a>
-                  <span className="text-obsidian-600">|</span>
-                </>
-              )}
-              <a href={`/party/${party.code}/general`} className="text-ash-500 hover:text-ash-300 text-sm transition-colors font-display tracking-wide whitespace-nowrap">
-                General View
-              </a>
+              <nav aria-label="Map navigation" className="flex items-center gap-3">
+                {backLink && (
+                  <>
+                    <a href={backLink.href} className="text-ash-400 hover:text-ash-300 text-sm transition-colors font-display tracking-wide whitespace-nowrap">
+                      {backLink.label}
+                    </a>
+                    <span className="text-obsidian-600">|</span>
+                  </>
+                )}
+                <a href={`/party/${party.code}/general`} className="text-ash-400 hover:text-ash-300 text-sm transition-colors font-display tracking-wide whitespace-nowrap">
+                  General View
+                </a>
+              </nav>
               <span className="text-obsidian-600">|</span>
               <h1 className="font-display text-sm text-ash-200 truncate">{party.name} — Map</h1>
-              {activeMap && <span className="text-ash-600 text-xs truncate max-w-28 hidden sm:block">{activeMap.name}</span>}
+              {activeMap && <span className="text-ash-400 text-xs truncate max-w-28 hidden sm:block">{activeMap.name}</span>}
             </div>
           )
         })()}
@@ -319,7 +321,7 @@ function MapRoom({ party, isDM, currentUserId }: { party: Party; isDM: boolean; 
           {/* Player: size slider in move mode */}
           {!isDM && playerMoveMode && myToken && (
             <div className="flex items-center gap-1.5">
-              <span className="text-ash-600 text-xs hidden sm:block">Size</span>
+              <span className="text-ash-400 text-xs hidden sm:block">Size</span>
               <input
                 type="range" min={0.02} max={0.12} step={0.005}
                 value={myToken.size}
@@ -333,7 +335,7 @@ function MapRoom({ party, isDM, currentUserId }: { party: Party; isDM: boolean; 
           {isDM && pendingTokenPlacement && (
             <div className="flex items-center gap-2">
               <span className="text-ember-400 text-xs font-display tracking-wide animate-pulse">Click map to place token</span>
-              <button className="text-ash-500 hover:text-ash-300 text-xs" onClick={() => setPendingTokenData(null)}>Cancel</button>
+              <button className="text-ash-400 hover:text-ash-300 text-xs" onClick={() => setPendingTokenData(null)}>Cancel</button>
             </div>
           )}
 
@@ -354,12 +356,12 @@ function MapRoom({ party, isDM, currentUserId }: { party: Party; isDM: boolean; 
           {isDM && (
             <span className="text-ember-400 font-display text-xs tracking-widest hidden sm:block">DUNGEON MASTER</span>
           )}
-          <span className="font-mono text-xs text-ash-600 bg-obsidian-800 px-2 py-0.5 rounded">{party.code}</span>
+          <span className="font-mono text-xs text-ash-400 bg-obsidian-800 px-2 py-0.5 rounded">{party.code}</span>
         </div>
-      </div>
+      </header>
 
       {/* Canvas area — all flex children sit side-by-side; no overflow-y-auto anywhere */}
-      <div className="flex-1 flex overflow-hidden">
+      <main className="flex-1 flex overflow-hidden">
         {isDM && (
           <DmToolbar
             activeTool={activeTool}
@@ -457,7 +459,7 @@ function MapRoom({ party, isDM, currentUserId }: { party: Party; isDM: boolean; 
             />
           )}
         </div>
-      </div>
+      </main>
     </div>
   )
 }
@@ -467,7 +469,7 @@ function Loader() {
     <div className="min-h-screen bg-obsidian-950 flex items-center justify-center">
       <div className="text-center">
         <div className="w-8 h-8 border-2 border-ember-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-ash-500 font-display text-sm tracking-wider">Loading map…</p>
+        <p className="text-ash-400 font-display text-sm tracking-wider">Loading map…</p>
       </div>
     </div>
   )

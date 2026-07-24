@@ -78,7 +78,7 @@ function HitDice({ character, readonly }: Props) {
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-2">
           <span className="font-mono text-3xl text-ash-100">{hitDice.remaining}</span>
-          <span className="text-ash-500">/ {hitDice.total}</span>
+          <span className="text-ash-400">/ {hitDice.total}</span>
         </div>
         {readonly ? (
           <span className="text-ash-400 font-mono">{hitDice.die}</span>

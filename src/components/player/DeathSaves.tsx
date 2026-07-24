@@ -25,7 +25,7 @@ export default function DeathSaves({ character, readonly = false }: Props) {
       <p className="label text-crimson-400 mb-3">Death Saving Throws</p>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <p className="text-xs text-ash-500 mb-2">Successes</p>
+          <p className="text-xs text-ash-400 mb-2">Successes</p>
           <div className="flex gap-2">
             {[0, 1, 2].map(i => (
               <button
@@ -42,7 +42,7 @@ export default function DeathSaves({ character, readonly = false }: Props) {
           </div>
         </div>
         <div>
-          <p className="text-xs text-ash-500 mb-2">Failures</p>
+          <p className="text-xs text-ash-400 mb-2">Failures</p>
           <div className="flex gap-2">
             {[0, 1, 2].map(i => (
               <button

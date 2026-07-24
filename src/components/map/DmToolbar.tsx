@@ -116,7 +116,7 @@ export default function DmToolbar({
       <ToolBtn active={false} title="Clear all drawings (hold to confirm)" onClick={() => {
         if (window.confirm('Clear all drawings on this map?')) onClearStrokes()
       }}>
-        <span className="text-xs text-ash-500">🗑</span>
+        <span className="text-xs text-ash-400">🗑</span>
       </ToolBtn>
     </div>
   )

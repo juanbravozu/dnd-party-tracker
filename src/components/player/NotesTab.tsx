@@ -27,7 +27,7 @@ export default function NotesTab({ character, readonly = false }: Props) {
         <div className="flex items-center justify-between mb-4">
           <div>
             <p className="section-title mb-0">Private Notes</p>
-            <p className="text-ash-600 text-xs mt-0.5">Only you can see these</p>
+            <p className="text-ash-400 text-xs mt-0.5">Only you can see these</p>
           </div>
         </div>
         <NotesList
@@ -42,9 +42,9 @@ export default function NotesTab({ character, readonly = false }: Props) {
       <div className="card-inner p-4">
         <div className="flex items-center justify-between mb-1">
           <label className="label mb-0">Backstory</label>
-          {backstorySaving && <span className="text-ash-600 text-xs">Saving…</span>}
+          {backstorySaving && <span className="text-ash-400 text-xs">Saving…</span>}
         </div>
-        <p className="text-ash-600 text-xs mb-3">Your character&apos;s history, personality, and bonds</p>
+        <p className="text-ash-400 text-xs mb-3">Your character&apos;s history, personality, and bonds</p>
         {readonly ? (
           <p className="text-ash-300 text-sm whitespace-pre-wrap min-h-[6rem]">
             {character.backstory || '—'}

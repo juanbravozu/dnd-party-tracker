@@ -85,7 +85,7 @@ export default function NotesList({ ownerId, ownerType, partyId, readonly = fals
       className={`text-xs px-2 py-0.5 rounded transition-colors font-display tracking-wide ${
         sort === field
           ? 'bg-obsidian-700 text-ash-200'
-          : 'text-ash-500 hover:text-ash-300'
+          : 'text-ash-400 hover:text-ash-300'
       }`}
     >
       {label}{sort === field ? (sortDir === 'desc' ? ' ↓' : ' ↑') : ''}
@@ -115,7 +115,7 @@ export default function NotesList({ ownerId, ownerType, partyId, readonly = fals
       {/* Header row */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-1.5">
-          <span className="text-ash-500 text-xs font-display tracking-wider mr-1">Sort:</span>
+          <span className="text-ash-400 text-xs font-display tracking-wider mr-1">Sort:</span>
           <SortBtn field="updatedAt" label="Updated" />
           <SortBtn field="createdAt" label="Created" />
           <SortBtn field="title"     label="A–Z" />
@@ -156,8 +156,8 @@ export default function NotesList({ ownerId, ownerType, partyId, readonly = fals
       {/* Notes list */}
       {sorted.length === 0 && !creating ? (
         <div className="card-inner p-8 text-center">
-          <p className="text-ash-500 text-sm">No entries yet.</p>
-          <p className="text-ash-600 text-xs mt-1">
+          <p className="text-ash-400 text-sm">No entries yet.</p>
+          <p className="text-ash-400 text-xs mt-1">
             Create your first entry to start taking notes.
           </p>
         </div>
@@ -196,7 +196,7 @@ export default function NotesList({ ownerId, ownerType, partyId, readonly = fals
                       <p className="font-display text-sm text-ash-200 truncate group-hover:text-ash-100 transition-colors">
                         {note.title}
                       </p>
-                      <p className="text-ash-600 text-xs mt-0.5 truncate">
+                      <p className="text-ash-400 text-xs mt-0.5 truncate">
                         {note.content
                           // Strip markdown for preview
                           ? note.content.replace(/#{1,6}\s|[*_`~>-]+|\[|\]/g, '').slice(0, 80)
@@ -205,7 +205,7 @@ export default function NotesList({ ownerId, ownerType, partyId, readonly = fals
                       </p>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className="text-ash-600 text-xs">{formatDate(note.updatedAt)}</span>
+                      <span className="text-ash-400 text-xs">{formatDate(note.updatedAt)}</span>
                       {!readonly && (
                         <button
                           className="text-ash-700 hover:text-crimson-400 text-xs transition-colors opacity-0 group-hover:opacity-100"
@@ -267,13 +267,13 @@ function NoteEditor({ note, readonly, onBack, formatDate }: EditorProps) {
       {/* Back + meta */}
       <div className="flex items-center gap-3">
         <button
-          className="text-ash-500 hover:text-ash-200 text-sm transition-colors font-display tracking-wide flex items-center gap-1"
+          className="text-ash-400 hover:text-ash-200 text-sm transition-colors font-display tracking-wide flex items-center gap-1"
           onClick={onBack}
         >
           ← All Entries
         </button>
         <span className="text-obsidian-600">|</span>
-        <span className="text-ash-600 text-xs">
+        <span className="text-ash-400 text-xs">
           Created {formatDate(note.createdAt)} · Updated {formatDate(note.updatedAt)}
         </span>
       </div>
@@ -297,7 +297,7 @@ function NoteEditor({ note, readonly, onBack, formatDate }: EditorProps) {
         <div className="card-inner p-4">
           {content.trim()
             ? <MarkdownRenderer content={content} />
-            : <p className="text-ash-600 text-sm italic">Empty entry.</p>
+            : <p className="text-ash-400 text-sm italic">Empty entry.</p>
           }
         </div>
       ) : (

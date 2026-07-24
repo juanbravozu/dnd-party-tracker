@@ -122,10 +122,11 @@ src/
 │   │   └── cosmere/            # Cosmere RPG character-sheet tabs (Header, Stats, Combat, Attacks, Talents, Goals, Inventory)
 │   ├── map/                    # Shared map canvas, DM toolbar, maps/tokens panels, initiative sidebar
 │   ├── notes/                  # Markdown editor/renderer + notes list
-│   └── shared/                 # HpBar, AccountMenu
+│   └── shared/                 # HpBar, AccountMenu, NumInput, Toast
 ├── hooks/
 │   ├── useAuth.tsx
-│   └── useParty.tsx
+│   ├── useParty.tsx
+│   └── useToast.tsx            # Global toast/notification context
 ├── lib/
 │   ├── db.ts                   # All Firestore reads/writes
 │   ├── firebase.ts

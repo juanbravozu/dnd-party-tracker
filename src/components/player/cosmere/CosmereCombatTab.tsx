@@ -116,7 +116,7 @@ function ResourcePool({ label, color, pool, readonly, onChange }: {
       <p className="section-title">{label}</p>
       <div className="flex items-center gap-3">
         {readonly ? (
-          <span className={`font-mono text-3xl ${color}`}>{pool.current}<span className="text-ash-500 text-lg"> / {pool.max}</span></span>
+          <span className={`font-mono text-3xl ${color}`}>{pool.current}<span className="text-ash-400 text-lg"> / {pool.max}</span></span>
         ) : (
           <div className="flex items-center gap-2">
             <NumInput
@@ -125,7 +125,7 @@ function ResourcePool({ label, color, pool, readonly, onChange }: {
               value={pool.current}
               onCommit={n => commit('current', n)}
             />
-            <span className="text-ash-500">/</span>
+            <span className="text-ash-400">/</span>
             <NumInput
               className="w-14 input text-center font-mono text-2xl"
               min={0}

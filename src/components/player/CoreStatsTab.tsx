@@ -134,7 +134,7 @@ function SkillsPanel({ character, readonly }: Props) {
               />
               <span className="font-mono text-xs text-ash-300 w-6">{formatModifier(mod)}</span>
               <span className="text-ash-400 text-xs flex-1">{SKILL_LABELS[key]}</span>
-              <span className="text-ash-600 text-[10px]">{abilityKey.toUpperCase()}</span>
+              <span className="text-ash-400 text-[10px]">{abilityKey.toUpperCase()}</span>
             </div>
           )
         })}

@@ -49,12 +49,12 @@ export default function CosmereAttacksTab({ character, readonly = false }: Props
         </div>
 
         {attacks.length === 0 && editingId === null && (
-          <p className="text-ash-600 text-sm text-center py-4">No attacks added yet</p>
+          <p className="text-ash-400 text-sm text-center py-4">No attacks added yet</p>
         )}
 
         {attacks.length > 0 && (
           <div className="space-y-2">
-            <div className="grid grid-cols-12 gap-2 text-ash-600 text-xs font-display tracking-wider px-1 mb-1">
+            <div className="grid grid-cols-12 gap-2 text-ash-400 text-xs font-display tracking-wider px-1 mb-1">
               <span className="col-span-4">Name</span>
               <span className="col-span-2 text-center">Bonus</span>
               <span className="col-span-4">Damage</span>
@@ -67,12 +67,12 @@ export default function CosmereAttacksTab({ character, readonly = false }: Props
                 <span className="col-span-4 font-mono text-sm text-ash-300">{attack.damage} {attack.damageType}</span>
                 {!readonly && (
                   <div className="col-span-2 flex gap-1 justify-end">
-                    <button className="text-ash-500 hover:text-ash-200 text-xs transition-colors" onClick={() => openEdit(attack)}>Edit</button>
-                    <button className="text-ash-500 hover:text-crimson-400 text-xs transition-colors" onClick={() => remove(attack.id)}>✕</button>
+                    <button className="text-ash-400 hover:text-ash-200 text-xs transition-colors" onClick={() => openEdit(attack)}>Edit</button>
+                    <button className="text-ash-400 hover:text-crimson-400 text-xs transition-colors" onClick={() => remove(attack.id)}>✕</button>
                   </div>
                 )}
                 {attack.notes && (
-                  <p className="col-span-12 text-ash-500 text-xs pl-1 -mt-1">{attack.notes}</p>
+                  <p className="col-span-12 text-ash-400 text-xs pl-1 -mt-1">{attack.notes}</p>
                 )}
               </div>
             ))}

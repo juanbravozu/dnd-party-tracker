@@ -39,7 +39,8 @@ src/
 │   └── conditions.ts                # Built-in condition library, color swatches, and the condition-effect rule engine
 ├── hooks/
 │   ├── useAuth.tsx                  # Auth context — email, Google, anonymous sign-in, sign-out
-│   └── useParty.tsx                 # Party context — real-time session, characters, members
+│   ├── useParty.tsx                 # Party context — real-time session, characters, members
+│   └── useToast.tsx                 # Toast/notification context — showToast(), dismissToast(), auto-dismiss timers
 ├── views/
 │   ├── Landing.tsx                  # Auth screen (anon) + party dashboard (signed in)
 │   ├── JoinView.tsx                 # Join a party by code, role selection
@@ -86,7 +87,8 @@ src/
     └── shared/
         ├── AccountMenu.tsx          # Avatar dropdown — account info, My Parties, sign out
         ├── HpBar.tsx                # Reusable HP bar component
-        └── NumInput.tsx             # Controlled number input allowing an empty intermediate state while typing
+        ├── NumInput.tsx             # Controlled number input allowing an empty intermediate state while typing
+        └── Toast.tsx                # ToastViewport — renders active toasts grouped by position (rendered by ToastProvider)
 ```
 
 ## Routes
@@ -174,6 +176,8 @@ CORS must be configured on the bucket for localhost and production domains via `
 
 **Number inputs** — Use the shared `NumInput` component (`src/components/shared/NumInput.tsx`) for any number field that commits to Firestore, instead of a raw `<input type="number">` bound directly to the value. It holds local `draft` string state and only commits (via `onCommit`, clamped to optional `min`/`max`) on blur or Enter, preventing the "can't clear before typing" mobile bug where a controlled input bound straight to a numeric prop snaps back before the user can type a replacement digit. Free-typed fields that already hold their own string state (e.g. `HpAdjuster`'s damage/heal amount, `InitiativeTracker`'s new-creature form) don't need it — the bug only affects inputs whose `value` is derived directly from a committed number.
 
+**Toast notifications** — `useToast()` (`src/hooks/useToast.tsx`) exposes `showToast({ message, title?, variant?, position?, duration? })` and `dismissToast(id)`. `ToastProvider` wraps the app in `App.tsx` (inside `AuthProvider`) and owns the toast array + auto-dismiss timers; it renders `ToastViewport` (`src/components/shared/Toast.tsx`), which groups active toasts by `position` and stacks each group with the newest toast closest to its anchor edge. `variant` (`info` | `success` | `warning` | `error`, default `info`) picks the accent color from the existing palette (arcane/jade/ember/crimson). `position` (default `bottom-right`) is one of the 6 corner/edge combos (`top`|`bottom` × `left`|`center`|`right`). `duration` (default `medium`) is `short` (2.5s) / `medium` (4.5s) / `long` (8s) / `persistent` (no auto-dismiss — only the toast's X button calls `dismissToast`). Any component under `ToastProvider` can call `useToast().showToast(...)` without prop drilling.
+
 **Ping vs live pointer** — The map pointer is a "ping" (single click → one Firestore write → canvas animates three expanding rings over 2.2s via `requestAnimationFrame`). It is NOT a live mousemove tracker. Avoid adding any mousemove → Firestore writes; the rate limits and costs are prohibitive.
 
 **Map tokens** — `MapToken` lives on `session.tokens`, using the same 0–1 fractional-coordinate scheme as strokes/pings. Each token is either DM- or player-owned (`ownerType`); a token can optionally link to an `InitiativeEntry` via `initiativeEntryId`, and `MapCanvas` pulses whichever token matches `session.initiative[currentTurn]` while combat is active — this is the only place initiative and the map cross-reference each other. DM-uploaded token art is a separate reusable pool (`tokenImages/{id}` in Firestore, `tokens/dm/{partyId}/` in Storage) so the same image can be dropped onto multiple tokens without re-uploading. Token drag/resize/hide/delete writes go through `updateSession(partyId, { tokens: [...] })` like everything else on the session doc.
@@ -214,7 +218,7 @@ The design system is defined in `tailwind.config.js` and `src/index.css`. Key cu
 - `arcane-{400..500}` — purple, used for spell slots and expertise
 
 **Fonts:**
-- `font-display` → Cinzel (serif, headers and labels only)
+- `font-display` → Metamorphous (serif, headers and labels only)
 - `font-body` → Crimson Pro (body text, textareas)
 - `font-mono` → JetBrains Mono (numbers, codes, dice)
 
@@ -243,11 +247,9 @@ See `firestore.rules`. Key rules:
 
 **Storage rules** are in a comment block at the bottom of `firestore.rules` — paste them into the Firebase Console under Storage → Rules (separate tab from Firestore Rules).
 
-## Planned / Future Features
+## Accesibility
 
-Features discussed but not yet implemented:
-
-- **Fog of war** — DM paints hidden regions on the map canvas; players cannot see underneath
+Ensure accessibility is taken into account on every new feature, prioritizing high lighthouse scores. These scores should be above 90 to be considered properly accessible.
 
 ## Common Patterns
 

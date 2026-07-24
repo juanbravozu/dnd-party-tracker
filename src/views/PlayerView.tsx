@@ -116,27 +116,30 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
   return (
     <div className="min-h-screen bg-obsidian-950">
       {/* Top bar */}
-      <div className="sticky top-0 z-10 bg-obsidian-900/95 backdrop-blur border-b border-obsidian-700 px-4 py-2">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <div>
-            <p className="font-display text-xs text-ash-500 tracking-widest">{party.name}</p>
-            <p className="font-display text-sm text-ash-200">{character.name || 'New Character'}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-ash-500 text-xs font-display">
+      <header className="sticky top-0 z-10 bg-obsidian-900/95 backdrop-blur border-b border-obsidian-700 px-4 py-2">
+        <div className="max-w-3xl mx-auto flex gap-3 items-center justify-between gap-y-2">
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="min-w-0">
+              <p className="font-display text-xs text-ash-400 tracking-widest truncate">{party.name}</p>
+              <p className="font-display text-sm text-ash-200 truncate">{character.name || 'New Character'}</p>
+            </div>
+            <span className="text-ash-400 text-xs font-display">
               {system === 'cosmere'
                 ? `${labels.level} ${character.level} ${character.cosmere?.path || 'Radiant'}`
                 : `${labels.level} ${character.level} ${character.class || 'Adventurer'}`}
             </span>
-            <a href={`/party/${party.code}/general`} target="_blank" rel="noreferrer" className="btn-ghost text-xs">
+          </div>
+          
+          <nav aria-label="Character" className="flex items-center gap-2">
+            <a href={`/party/${party.code}/general`} target="_blank" rel="noreferrer" className="btn-ghost text-xs whitespace-nowrap">
               General View ↗
             </a>
             <AccountMenu />
-          </div>
+          </nav>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-3xl mx-auto px-4 py-5 space-y-5">
+      <main className="max-w-3xl mx-auto px-4 py-5 space-y-5">
         {/* Character identity */}
         {system === 'cosmere'
           ? <CosmereHeader character={character} />
@@ -184,7 +187,7 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
             )}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   )
 }
@@ -258,7 +261,7 @@ function CharacterPicker({ party, userId, creating, onCreate }: {
           <div>
             <div className="flex items-center gap-3 my-1">
               <div className="flex-1 border-t border-obsidian-700" />
-              <span className="text-ash-600 text-xs whitespace-nowrap">or use an existing character</span>
+              <span className="text-ash-400 text-xs whitespace-nowrap">or use an existing character</span>
               <div className="flex-1 border-t border-obsidian-700" />
             </div>
             <div className="space-y-2 max-h-64 overflow-y-auto">
@@ -272,11 +275,11 @@ function CharacterPicker({ party, userId, creating, onCreate }: {
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-display text-sm text-ash-200 truncate">{c.name || 'Unnamed'}</p>
-                      <p className="text-ash-600 text-xs mt-0.5">
+                      <p className="text-ash-400 text-xs mt-0.5">
                         {c.partyId ? `Currently in ${partyNames[c.partyId] ?? '…'}` : 'Unassigned'}
                       </p>
                     </div>
-                    <span className="text-ash-600 text-xs flex-shrink-0">
+                    <span className="text-ash-400 text-xs flex-shrink-0">
                       {attachingId === c.id ? 'Joining…' : '→'}
                     </span>
                   </div>
@@ -286,7 +289,7 @@ function CharacterPicker({ party, userId, creating, onCreate }: {
           </div>
         )}
 
-        <p className="text-center text-ash-600 text-xs">
+        <p className="text-center text-ash-400 text-xs">
           <a href="/characters" className="hover:text-ash-400 transition-colors">Manage all your characters →</a>
         </p>
       </div>
@@ -299,7 +302,7 @@ function Loader() {
     <div className="min-h-screen bg-obsidian-950 flex items-center justify-center">
       <div className="text-center">
         <div className="w-8 h-8 border-2 border-ember-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-ash-500 font-display text-sm tracking-wider">Loading character…</p>
+        <p className="text-ash-400 font-display text-sm tracking-wider">Loading character…</p>
       </div>
     </div>
   )

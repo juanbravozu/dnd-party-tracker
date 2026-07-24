@@ -19,12 +19,12 @@ export const CONDITION_COLOR_SWATCHES: { label: string; value: string }[] = [
   { label: 'Amber Deep', value: 'border-amber-700 text-amber-600' },
   { label: 'Crimson Deep', value: 'border-crimson-600 text-crimson-500' },
   { label: 'Arcane Deep', value: 'border-arcane-500 text-arcane-400' },
-  { label: 'Ash Deep', value: 'border-ash-600 text-ash-500' },
+  { label: 'Ash Deep', value: 'border-ash-600 text-ash-400' },
   { label: 'Jade', value: 'border-jade-600 text-jade-500' },
   { label: 'Crimson Dark', value: 'border-crimson-700 text-crimson-600' },
 ]
 
-const FALLBACK_COLOR = 'border-ash-600 text-ash-500'
+const FALLBACK_COLOR = 'border-ash-600 text-ash-400'
 
 const BUILT_IN_COLORS: Record<Condition, string> = {
   blinded: 'border-ash-500 text-ash-400',
@@ -36,7 +36,7 @@ const BUILT_IN_COLORS: Record<Condition, string> = {
   incapacitated: 'border-crimson-600 text-crimson-500',
   invisible: 'border-arcane-500 text-arcane-400',
   paralyzed: 'border-crimson-600 text-crimson-500',
-  petrified: 'border-ash-600 text-ash-500',
+  petrified: 'border-ash-600 text-ash-400',
   poisoned: 'border-jade-600 text-jade-500',
   prone: 'border-amber-700 text-amber-600',
   restrained: 'border-amber-600 text-amber-500',

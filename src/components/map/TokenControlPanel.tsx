@@ -25,7 +25,7 @@ export default function TokenControlPanel({ token, initiativeEntries, isDM, onUp
         <p className="font-display text-xs text-ash-300 tracking-wider truncate pr-2">
           {token.ownerType === 'player' ? '◉ Player Token' : '◉ Creature Token'}
         </p>
-        <button onClick={onClose} className="text-ash-500 hover:text-ash-200 text-sm leading-none flex-shrink-0">✕</button>
+        <button onClick={onClose} className="text-ash-400 hover:text-ash-200 text-sm leading-none flex-shrink-0">✕</button>
       </div>
 
       <div className="p-3 space-y-3">
@@ -55,7 +55,7 @@ export default function TokenControlPanel({ token, initiativeEntries, isDM, onUp
             onChange={e => onUpdate(token.id, { size: parseFloat(e.target.value) })}
             className="w-full accent-ember-500"
           />
-          <div className="flex justify-between text-ash-600 text-xs mt-0.5">
+          <div className="flex justify-between text-ash-400 text-xs mt-0.5">
             <span>S</span><span>M</span><span>L</span>
           </div>
         </div>
