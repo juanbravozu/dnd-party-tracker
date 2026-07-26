@@ -4,10 +4,11 @@ import { useAuth } from '../hooks/useAuth'
 import { PartyProvider, useParty } from '../hooks/useParty'
 import {
   getPartyByCode, subscribeMyCharacter, subscribeMyCharacters, createCharacter,
-  attachCharacterToParty, getParty, getOrCreateSession,
+  attachCharacterToParty, getParty, getOrCreateSession, updateCharacter,
 } from '../lib/db'
 import type { Character, Party } from '../types'
-import { blankCharacter, partySystem, characterSystem, SYSTEMS } from '../types'
+import { blankCharacter, partySystem, characterSystem, SYSTEMS, abilityModifier, blankCosmereData } from '../types'
+import { useLiveSyncField } from '../hooks/useLiveSyncField'
 import CharacterHeader from '../components/player/CharacterHeader'
 import HpAdjuster from '../components/player/HpAdjuster'
 import DeathSaves from '../components/player/DeathSaves'
@@ -16,6 +17,7 @@ import CombatTab from '../components/player/CombatTab'
 import SpellsTab from '../components/player/SpellsTab'
 import AttacksTab from '../components/player/AttacksTab'
 import FeaturesTab from '../components/player/FeaturesTab'
+import InventoryTab from '../components/player/InventoryTab'
 import AccountMenu from '../components/shared/AccountMenu'
 import NotesTab from '../components/player/NotesTab'
 import CosmereHeader from '../components/player/cosmere/CosmereHeader'
@@ -24,7 +26,7 @@ import CosmereCombatTab from '../components/player/cosmere/CosmereCombatTab'
 import CosmereAttacksTab from '../components/player/cosmere/CosmereAttacksTab'
 import TalentsTab from '../components/player/cosmere/TalentsTab'
 import GoalsTab from '../components/player/cosmere/GoalsTab'
-import InventoryTab from '../components/player/cosmere/InventoryTab'
+import CosmereInventoryTab from '../components/player/cosmere/InventoryTab'
 
 export default function PlayerView() {
   const { code, userId: userIdParam } = useParams<{ code: string; userId: string }>()
@@ -85,13 +87,42 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
     setCreating(false)
   }
 
+  // Auto-calculated fields, live-synced from their source stats until manually overridden
+  // (see useLiveSyncField). Centralized here — rather than in each tab component — because
+  // PlayerSheet is always mounted for the owning player regardless of the active tab, and
+  // is never rendered readonly (the DM's sheet modal renders the tab components directly).
+  // Hooks must run unconditionally every render (rules-of-hooks), so this sits above the
+  // loading/no-character early returns below, guarded by `hasCharacter` instead.
+  const system = characterSystem(character)
+  const hasCharacter = character != null
+  const dexMod = character ? abilityModifier(character.abilityScores.dex) : 0
+  const wisMod = character ? abilityModifier(character.abilityScores.wis) : 0
+  const passivePerception = character ? 10 + wisMod + (character.skillProficiencies.perception ? character.proficiencyBonus : 0) : 0
+  const spellAbility = character?.spellcastingAbility
+  const spellMod = character && spellAbility ? abilityModifier(character.abilityScores[spellAbility]) : 0
+  const spellSaveDC = character ? 8 + character.proficiencyBonus + spellMod : 0
+  const spellAttackBonus = character ? character.proficiencyBonus + spellMod : 0
+
+  useLiveSyncField(dexMod, character?.initiative ?? 0, v => updateCharacter(character!.id, { initiative: v }), hasCharacter && system === 'dnd5e')
+  useLiveSyncField(passivePerception, character?.passivePerception ?? 0, v => updateCharacter(character!.id, { passivePerception: v }), hasCharacter && system === 'dnd5e')
+  useLiveSyncField(spellSaveDC, character?.spellSaveDC ?? 0, v => updateCharacter(character!.id, { spellSaveDC: v }), hasCharacter && system === 'dnd5e' && !!spellAbility)
+  useLiveSyncField(spellAttackBonus, character?.spellAttackBonus ?? 0, v => updateCharacter(character!.id, { spellAttackBonus: v }), hasCharacter && system === 'dnd5e' && !!spellAbility)
+
+  const cosmereData = { ...blankCosmereData(), ...character?.cosmere }
+  const physicalDefense = 10 + cosmereData.attributes.strength + cosmereData.attributes.speed
+  const cognitiveDefense = 10 + cosmereData.attributes.intellect + cosmereData.attributes.willpower
+  const spiritualDefense = 10 + cosmereData.attributes.awareness + cosmereData.attributes.presence
+
+  useLiveSyncField(physicalDefense, character?.ac ?? 0, v => updateCharacter(character!.id, { ac: v }), hasCharacter && system === 'cosmere')
+  useLiveSyncField(cognitiveDefense, cosmereData.cognitiveDefense, v => updateCharacter(character!.id, { cosmere: { ...cosmereData, cognitiveDefense: v } }), hasCharacter && system === 'cosmere')
+  useLiveSyncField(spiritualDefense, cosmereData.spiritualDefense, v => updateCharacter(character!.id, { cosmere: { ...cosmereData, spiritualDefense: v } }), hasCharacter && system === 'cosmere')
+
   if (character === undefined) return <Loader />
 
   if (!character) {
     return <CharacterPicker party={party} userId={userId} creating={creating} onCreate={handleCreate} />
   }
 
-  const system = characterSystem(character)
   const labels = SYSTEMS[system].labels
 
   const tabs = (system === 'cosmere'
@@ -110,6 +141,7 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
         { key: 'attacks', label: 'Attacks' },
         { key: 'spells', label: 'Spells' },
         { key: 'features', label: 'Features' },
+        { key: 'inventory', label: 'Inventory' },
         { key: 'notes', label: 'Notes' },
       ]) as { key: typeof tab; label: string }[]
 
@@ -146,7 +178,7 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
           : <CharacterHeader character={character} />}
 
         {/* HP + Death Saves (death saves are D&D-only) */}
-        <div className={`grid grid-cols-1 gap-4 ${system === 'cosmere' ? '' : 'md:grid-cols-2'}`}>
+        <div className={`grid grid-cols-1 gap-4 ${system !== 'cosmere' && character.hp.current <= 0 ? 'md:grid-cols-2' : ''}`}>
           <HpAdjuster character={character} />
           {system !== 'cosmere' && <DeathSaves character={character} />}
         </div>
@@ -172,17 +204,18 @@ function PlayerSheet({ party, userId }: { party: Party; userId: string }) {
                 {tab === 'attacks'   && <CosmereAttacksTab character={character} />}
                 {tab === 'talents'   && <TalentsTab character={character} />}
                 {tab === 'goals'     && <GoalsTab character={character} />}
-                {tab === 'inventory' && <InventoryTab character={character} />}
+                {tab === 'inventory' && <CosmereInventoryTab character={character} />}
                 {tab === 'notes'     && <NotesTab character={character} />}
               </>
             ) : (
               <>
-                {tab === 'core'     && <CoreStatsTab character={character} />}
-                {tab === 'combat'   && <CombatTab character={character} />}
-                {tab === 'attacks'  && <AttacksTab character={character} />}
-                {tab === 'spells'   && <SpellsTab character={character} />}
-                {tab === 'features' && <FeaturesTab character={character} />}
-                {tab === 'notes'    && <NotesTab character={character} />}
+                {tab === 'core'      && <CoreStatsTab character={character} />}
+                {tab === 'combat'    && <CombatTab character={character} />}
+                {tab === 'attacks'   && <AttacksTab character={character} />}
+                {tab === 'spells'    && <SpellsTab character={character} />}
+                {tab === 'features'  && <FeaturesTab character={character} />}
+                {tab === 'inventory' && <InventoryTab character={character} />}
+                {tab === 'notes'     && <NotesTab character={character} />}
               </>
             )}
           </div>

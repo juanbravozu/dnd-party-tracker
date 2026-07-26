@@ -135,24 +135,30 @@ Branching is on the **character's system**, not on who's viewing:
 Component layout:
 
 ```
-components/player/            D&D 5e tabs (CoreStats, Combat, Attacks, Spells, Features, Notes, …)
+components/player/            D&D 5e tabs (CoreStats, Combat, Attacks, Spells, Features, Inventory, Notes, …)
 components/player/cosmere/    Cosmere tabs (CosmereHeader, CosmereStatsTab, CosmereCombatTab,
                               CosmereAttacksTab, TalentsTab, GoalsTab, InventoryTab)
 ```
+
+Both systems' Inventory tabs are built from two pieces shared across `components/player/` and `components/player/cosmere/`: `components/shared/EquipmentNotes.tsx` (freeform textarea bound to the universal `character.equipment` field) and `components/shared/InventoryList.tsx` (the structured `InventoryItem[]` CRUD list — `character.inventory` for D&D, `character.cosmere.inventory` for Cosmere). Each system keeps its own currency panel (D&D's cp/sp/ep/gp/pp, Cosmere's Marks) since the denominations don't overlap.
 
 ### 4.6 Cosmere sheet, at a glance
 
 | Tab | Contents |
 |---|---|
-| Stats | Expertises list · six attributes in Physical/Cognitive/Spiritual pairs · attribute-linked skills (bonus = attribute + rank) |
-| Combat | Physical/Cognitive/Spiritual Defense · Deflect · Movement · Senses · Recovery die · Focus & Investiture pools |
+| Stats | Expertises list · six attributes in Physical/Cognitive/Spiritual pairs · attribute-linked skills (bonus = attribute + rank) · custom skills (player-defined, e.g. Radiant surges — same bonus math, freeform name + attribute picker) |
+| Combat | Physical/Cognitive/Spiritual Defense (live-synced, see §4.8) · Deflect · Movement · Senses · Carry Capacity (Lift/Carry, manual, STR-table info button) · Recovery die · Focus & Investiture pools |
 | Attacks | List of `{ name, bonus, dice, damageType, notes }` (reuses the shared `Attack` shape, stored on `cosmere.attacks`) |
 | Talents | Path/ancestry talents (expandable list) |
 | Goals | Multiple goals, each with a 3-step progress tracker (spell-slot-style pips) |
-| Inventory | Item list `{ name, category, amount, value, weight }` + Marks (money) |
+| Inventory | Marks (money) · quick notes (`character.equipment`) · item list `{ name, category, amount, value, weight, description? }` |
 | Notes | Shared `NotesTab` |
 
-Level (not Cosmere "tier") is the primary progression number and is stored on `character.level` so DM/General views show it.
+Level (not Cosmere "tier") is the primary progression number and is stored on `character.level` so DM/General views show it. Cosmere has no Initiative stat, so the Combat tab doesn't surface `character.initiative` at all — the field still exists on `Character` (shared schema with D&D) but sits unused for Cosmere characters, same treatment as their other unused D&D defaults (§4.2).
+
+### 4.8 Live-synced calculated fields
+
+A handful of fields are formulas over other stats but still need to be a single stored, player-overridable number: D&D `initiative` (Dex mod), `passivePerception` (10 + Wis mod + prof if proficient), `spellSaveDC`/`spellAttackBonus` (prof bonus + spellcasting ability mod); Cosmere `ac`/`cognitiveDefense`/`spiritualDefense` (10 + the sum of their two linked attributes). `useLiveSyncField(computedValue, currentValue, onSync, enabled)` ([src/hooks/useLiveSyncField.ts](src/hooks/useLiveSyncField.ts)) keeps the stored field following the formula only while it hasn't been manually overridden — it resyncs when the source stat(s) change **and** the stored value still matches what the formula produced before that change; a manual edit that diverges is preserved indefinitely. All calls live in `PlayerView`'s `PlayerSheet`, the one place always mounted for the owning player regardless of active tab and never rendered `readonly`. Every other consumer (DM's `PartyOverview`, `GeneralView`) must read the stored field directly rather than recomputing the formula — recomputing ad hoc is exactly the bug this pattern replaced (D&D Initiative and Passive Perception used to be independently recalculated in `PartyOverview`, so the DM and the player saw different numbers for the same stat).
 
 ### 4.7 Adding another system
 

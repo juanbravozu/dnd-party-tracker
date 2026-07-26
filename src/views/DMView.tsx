@@ -17,6 +17,7 @@ import CombatTab from '../components/player/CombatTab'
 import SpellsTab from '../components/player/SpellsTab'
 import AttacksTab from '../components/player/AttacksTab'
 import FeaturesTab from '../components/player/FeaturesTab'
+import InventoryTab from '../components/player/InventoryTab'
 import NotesTab from '../components/player/NotesTab'
 import CosmereHeader from '../components/player/cosmere/CosmereHeader'
 import CosmereStatsTab from '../components/player/cosmere/CosmereStatsTab'
@@ -24,7 +25,7 @@ import CosmereCombatTab from '../components/player/cosmere/CosmereCombatTab'
 import CosmereAttacksTab from '../components/player/cosmere/CosmereAttacksTab'
 import TalentsTab from '../components/player/cosmere/TalentsTab'
 import GoalsTab from '../components/player/cosmere/GoalsTab'
-import InventoryTab from '../components/player/cosmere/InventoryTab'
+import CosmereInventoryTab from '../components/player/cosmere/InventoryTab'
 import AccountMenu from '../components/shared/AccountMenu'
 import NotesList from '../components/notes/NotesList'
 
@@ -157,6 +158,7 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
           { key: 'attacks', label: 'Attacks' },
           { key: 'spells', label: 'Spells' },
           { key: 'features', label: 'Features' },
+          { key: 'inventory', label: 'Inventory' },
           { key: 'notes', label: 'Notes' },
         ]
   }
@@ -222,7 +224,7 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
 
         {/* Main panel */}
         <div className="card">
-          <div className="flex border-b border-obsidian-700">
+          <div className="flex border-b border-obsidian-700 overflow-x-auto">
             {tabs.map(t => (
               <button
                 key={t.key}
@@ -332,17 +334,18 @@ function DMDashboard({ party, userId }: { party: Party; userId: string }) {
                             {activeTab === 'attacks'   && <CosmereAttacksTab character={live} readonly />}
                             {activeTab === 'talents'   && <TalentsTab character={live} readonly />}
                             {activeTab === 'goals'     && <GoalsTab character={live} readonly />}
-                            {activeTab === 'inventory' && <InventoryTab character={live} readonly />}
+                            {activeTab === 'inventory' && <CosmereInventoryTab character={live} readonly />}
                             {activeTab === 'notes'     && <NotesTab character={live} readonly />}
                           </>
                         ) : (
                           <>
-                            {activeTab === 'core'     && <CoreStatsTab character={live} readonly />}
-                            {activeTab === 'combat'   && <CombatTab character={live} readonly />}
-                            {activeTab === 'attacks'  && <AttacksTab character={live} readonly />}
-                            {activeTab === 'spells'   && <SpellsTab character={live} readonly />}
-                            {activeTab === 'features' && <FeaturesTab character={live} readonly />}
-                            {activeTab === 'notes'    && <NotesTab character={live} readonly />}
+                            {activeTab === 'core'      && <CoreStatsTab character={live} readonly />}
+                            {activeTab === 'combat'    && <CombatTab character={live} readonly />}
+                            {activeTab === 'attacks'   && <AttacksTab character={live} readonly />}
+                            {activeTab === 'spells'    && <SpellsTab character={live} readonly />}
+                            {activeTab === 'features'  && <FeaturesTab character={live} readonly />}
+                            {activeTab === 'inventory' && <InventoryTab character={live} readonly />}
+                            {activeTab === 'notes'     && <NotesTab character={live} readonly />}
                           </>
                         )}
                       </div>

@@ -101,7 +101,7 @@ function Toast({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: string)
         {toast.title && (
           <p className="text-ash-100 text-sm font-display tracking-wide truncate">{toast.title}</p>
         )}
-        <p className="text-ash-300 text-sm leading-snug break-words">{toast.message}</p>
+        <p className="text-ash-300 text-sm leading-snug break-words whitespace-pre-line">{toast.message}</p>
       </div>
       <button
         onClick={() => onDismiss(toast.id)}

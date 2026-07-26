@@ -3,6 +3,7 @@ import type { Character, AbilityKey, Spell, SpellSchool } from '../../types'
 import { ABILITY_LABELS, formatModifier } from '../../types'
 import { updateCharacter } from '../../lib/db'
 import NumInput from '../shared/NumInput'
+import InfoButton from '../shared/InfoButton'
 
 interface Props { character: Character; readonly?: boolean }
 
@@ -66,7 +67,8 @@ function SpellcastingHeader({ character, readonly }: Props) {
             </select>
           )}
         </div>
-        <div className="stat-box">
+        <div className="stat-box relative">
+          <InfoButton title="Spell Save DC" message="Auto-calculated as 8 + proficiency bonus + your spellcasting ability modifier (once a spellcasting ability is set). Updates automatically — edit the value directly to override it." />
           <p className="stat-label">Save DC</p>
           {readonly ? (
             <p className="stat-value">{character.spellSaveDC || '—'}</p>
@@ -78,7 +80,8 @@ function SpellcastingHeader({ character, readonly }: Props) {
             />
           )}
         </div>
-        <div className="stat-box">
+        <div className="stat-box relative">
+          <InfoButton title="Spell Attack Bonus" message="Auto-calculated as proficiency bonus + your spellcasting ability modifier (once a spellcasting ability is set). Updates automatically — edit the value directly to override it." />
           <p className="stat-label">Spell Attack</p>
           {readonly ? (
             <p className="stat-value">{formatModifier(character.spellAttackBonus)}</p>

@@ -1,5 +1,5 @@
 import type { ActiveCondition, Character, ConditionDefinition, ConditionRule, InitiativeEntry, Session } from '../../types'
-import { abilityModifier, formatModifier, characterSystem } from '../../types'
+import { formatModifier, characterSystem } from '../../types'
 import { applyConditionRules } from '../../lib/conditions'
 import { updateSession } from '../../lib/db'
 import ConditionSelector from './ConditionSelector'
@@ -85,11 +85,6 @@ function CharacterCard({ character, conditions, library, onConditionsChange, onV
   const system = characterSystem(character)
   const cosmere = character.cosmere
 
-  const wisScore = character.abilityScores.wis
-  const wisMod = abilityModifier(wisScore)
-  const perceptionProf = character.skillProficiencies.perception
-  const perception = 10 + wisMod + (perceptionProf ? character.proficiencyBonus : 0)
-
   return (
     <div className={`card-inner p-3 transition-all ${hp.current === 0 ? 'border-crimson-600/50' : ''}`}>
       {/* Header */}
@@ -140,9 +135,9 @@ function CharacterCard({ character, conditions, library, onConditionsChange, onV
       ) : (
         <div className="grid grid-cols-4 gap-1 text-center">
           <MiniStat label="AC" value={character.ac} />
-          <MiniStat label="Pass. Perc" value={perception} />
+          <MiniStat label="Pass. Perc" value={character.passivePerception} />
           <MiniStat label="Speed" value={`${character.speed}ft`} />
-          <MiniStat label="Initiative" value={formatModifier(abilityModifier(character.abilityScores.dex) + character.initiative)} />
+          <MiniStat label="Initiative" value={formatModifier(character.initiative)} />
         </div>
       )}
 

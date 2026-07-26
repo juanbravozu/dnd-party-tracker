@@ -75,22 +75,23 @@ The sheet renders the tab set for the party's system.
 
 **D&D 5e**
 - **Stats** — Ability scores, saving throws, skills with proficiency/expertise
-- **Combat** — AC, speed, initiative, hit dice
+- **Combat** — AC, speed, initiative (auto-fills from Dex modifier), passive perception (auto-fills from Wis modifier + proficiency), hit dice — auto-calculated fields have a "?" info button and stay editable to override
 - **Attacks** — Weapon/attack list
-- **Spells** — Spell slots per level with used/remaining tracking
+- **Spells** — Spell slots per level with used/remaining tracking; Save DC / Attack Bonus auto-fill from proficiency bonus + spellcasting ability modifier
 - **Features** — Class features, racial traits, feats
+- **Inventory** — Currency (cp/sp/ep/gp/pp), quick notes for small things not worth a full entry, and a structured item list (name, category, amount, value, weight, optional collapsible description)
 - **Notes** — Private notes + backstory
 
 **Cosmere RPG**
-- **Stats** — Expertises, the six attributes (Physical/Cognitive/Spiritual pairs), and attribute-linked skills
-- **Combat** — Physical/Cognitive/Spiritual Defense, Deflect, Movement, Senses, Recovery die, Focus & Investiture pools
+- **Stats** — Expertises, the six attributes (Physical/Cognitive/Spiritual pairs), attribute-linked skills, and custom skills (e.g. Radiant surges — freeform name + attribute + rank)
+- **Combat** — Physical/Cognitive/Spiritual Defense (auto-fill from their linked attributes, "?" info button, stays editable to override), Deflect (manual — comes from equipped armor/shield), Movement, Senses, Carry Capacity (manual Lift/Carry weights with an info button showing the Strength-based table), Recovery die, Focus & Investiture pools. No Initiative stat.
 - **Attacks** — Attack list (name, bonus, dice, damage type, notes)
 - **Talents** — Path/ancestry talents
 - **Goals** — Individual goals, each with a 3-step progress tracker
-- **Inventory** — Item list (name, category, amount, value, weight) + Marks (money)
+- **Inventory** — Marks (money), quick notes for small things not worth a full entry, and a structured item list (name, category, amount, value, weight, optional collapsible description)
 - **Notes** — Private notes + backstory
 
-> **Universal fields.** Regardless of system, every character keeps numeric `hp`, `ac`, `initiative`, `speed`, and `level` — these are what the DM's combat tools read. In Cosmere they're relabeled (Health, Physical Defense, Movement, Level) but stored on the same fields, so initiative and HP tracking work without any system-specific branching.
+> **Universal fields.** Regardless of system, every character keeps numeric `hp`, `ac`, `initiative`, `speed`, and `level` — these are what the DM's combat tools read. In Cosmere they're relabeled (Health, Physical Defense, Movement, Level) but stored on the same fields, so initiative and HP tracking work without any system-specific branching. (Cosmere's Combat tab doesn't surface `initiative` in its UI, since the system has no Initiative stat, but the field still exists on the shared schema.)
 
 ### DM Dashboard
 
@@ -122,11 +123,12 @@ src/
 │   │   └── cosmere/            # Cosmere RPG character-sheet tabs (Header, Stats, Combat, Attacks, Talents, Goals, Inventory)
 │   ├── map/                    # Shared map canvas, DM toolbar, maps/tokens panels, initiative sidebar
 │   ├── notes/                  # Markdown editor/renderer + notes list
-│   └── shared/                 # HpBar, AccountMenu, NumInput, Toast
+│   └── shared/                 # HpBar, AccountMenu, NumInput, Toast, InfoButton, EquipmentNotes, InventoryList
 ├── hooks/
 │   ├── useAuth.tsx
 │   ├── useParty.tsx
-│   └── useToast.tsx            # Global toast/notification context
+│   ├── useToast.tsx            # Global toast/notification context
+│   └── useLiveSyncField.ts     # Auto-calculated fields that stay overridable
 ├── lib/
 │   ├── db.ts                   # All Firestore reads/writes
 │   ├── firebase.ts

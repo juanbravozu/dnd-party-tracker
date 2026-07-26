@@ -40,7 +40,8 @@ src/
 ├── hooks/
 │   ├── useAuth.tsx                  # Auth context — email, Google, anonymous sign-in, sign-out
 │   ├── useParty.tsx                 # Party context — real-time session, characters, members
-│   └── useToast.tsx                 # Toast/notification context — showToast(), dismissToast(), auto-dismiss timers
+│   ├── useToast.tsx                 # Toast/notification context — showToast(), dismissToast(), auto-dismiss timers
+│   └── useLiveSyncField.ts          # Keeps a stored field synced to a computed value until manually overridden
 ├── views/
 │   ├── Landing.tsx                  # Auth screen (anon) + party dashboard (signed in)
 │   ├── JoinView.tsx                 # Join a party by code, role selection
@@ -72,21 +73,25 @@ src/
     │   ├── CombatTab.tsx            # AC, speed, initiative, hit dice
     │   ├── CoreStatsTab.tsx         # Ability scores, saving throws, skills
     │   ├── DeathSaves.tsx           # Death save tracker (shown only at 0 HP)
-    │   ├── FeaturesTab.tsx          # Features/traits, equipment, currency
+    │   ├── FeaturesTab.tsx          # Features/traits
     │   ├── HpAdjuster.tsx           # HP bar + damage/heal/temp HP adjuster (system-agnostic, reused by Cosmere)
+    │   ├── InventoryTab.tsx         # Currency, quick notes (equipment field), structured item list
     │   ├── NotesTab.tsx             # Private notes (NotesList) + backstory field (system-agnostic, reused by Cosmere)
     │   ├── SpellsTab.tsx            # Spell slots + full spell list with school/level filtering
     │   └── cosmere/                 # Cosmere RPG sheet tabs (rendered when characterSystem() === 'cosmere')
     │       ├── CosmereHeader.tsx        # Name, Path, Ancestry, Level, Purpose, Obstacle
-    │       ├── CosmereStatsTab.tsx      # Expertises list, attributes (3 pairs), attribute-linked skills
-    │       ├── CosmereCombatTab.tsx     # Phys/Cog/Spir Defense + Deflect, Movement, Senses, Recovery die, Focus/Investiture
+    │       ├── CosmereStatsTab.tsx      # Expertises, attributes (3 pairs), attribute-linked skills, custom skills (Radiant surges)
+    │       ├── CosmereCombatTab.tsx     # Phys/Cog/Spir Defense + Deflect, Movement, Senses, Carry Capacity, Recovery die, Focus/Investiture
     │       ├── CosmereAttacksTab.tsx    # Attack list (reuses the Attack shape), stored on cosmere.attacks
     │       ├── TalentsTab.tsx           # Path/ancestry talents (Feature-style expandable list)
     │       ├── GoalsTab.tsx             # Goals, each with a 3-step progress tracker (spell-slot-style pips)
-    │       └── InventoryTab.tsx         # Item list (name/category/amount/value/weight) + Marks (money)
+    │       └── InventoryTab.tsx         # Marks (money), quick notes (equipment field), structured item list
     └── shared/
         ├── AccountMenu.tsx          # Avatar dropdown — account info, My Parties, sign out
+        ├── EquipmentNotes.tsx       # Freeform textarea bound to character.equipment — shared by both systems' Inventory tabs
         ├── HpBar.tsx                # Reusable HP bar component
+        ├── InfoButton.tsx           # Small "?" corner button — pops a persistent info toast explaining a calculated/manual field
+        ├── InventoryList.tsx        # Shared structured item CRUD list (name/category/amount/value/weight/description), used by both systems' Inventory tabs
         ├── NumInput.tsx             # Controlled number input allowing an empty intermediate state while typing
         └── Toast.tsx                # ToastViewport — renders active toasts grouped by position (rendered by ToastProvider)
 ```
@@ -179,6 +184,12 @@ CORS must be configured on the bucket for localhost and production domains via `
 **Toast notifications** — `useToast()` (`src/hooks/useToast.tsx`) exposes `showToast({ message, title?, variant?, position?, duration? })` and `dismissToast(id)`. `ToastProvider` wraps the app in `App.tsx` (inside `AuthProvider`) and owns the toast array + auto-dismiss timers; it renders `ToastViewport` (`src/components/shared/Toast.tsx`), which groups active toasts by `position` and stacks each group with the newest toast closest to its anchor edge. `variant` (`info` | `success` | `warning` | `error`, default `info`) picks the accent color from the existing palette (arcane/jade/ember/crimson). `position` (default `bottom-right`) is one of the 6 corner/edge combos (`top`|`bottom` × `left`|`center`|`right`). `duration` (default `medium`) is `short` (2.5s) / `medium` (4.5s) / `long` (8s) / `persistent` (no auto-dismiss — only the toast's X button calls `dismissToast`). Any component under `ToastProvider` can call `useToast().showToast(...)` without prop drilling.
 
 **Ping vs live pointer** — The map pointer is a "ping" (single click → one Firestore write → canvas animates three expanding rings over 2.2s via `requestAnimationFrame`). It is NOT a live mousemove tracker. Avoid adding any mousemove → Firestore writes; the rate limits and costs are prohibitive.
+
+**Live-synced calculated fields** — Some `Character` fields are formulas over other stats (D&D `initiative` = Dex mod, `passivePerception` = 10 + Wis mod + prof if proficient, `spellSaveDC`/`spellAttackBonus` = prof bonus + spellcasting ability mod; Cosmere `ac`/`cognitiveDefense`/`spiritualDefense` = 10 + the sum of their two linked attributes) but still need to be a single stored number, editable by the player (e.g. for the Alert feat). `useLiveSyncField(computedValue, currentValue, onSync, enabled)` (`src/hooks/useLiveSyncField.ts`) reconciles this: it recomputes and writes the field only when its source stat(s) change **and** the stored value still matches what the formula produced *before* that change — i.e. a manual edit that diverges from the formula is preserved indefinitely across later recalculations, exactly the "live sync until overridden" behavior. All calls for a player's own character live in `PlayerView`'s `PlayerSheet` (not inside the tab components) because that's the one place that's always mounted for the owning player regardless of the active tab, and it's never rendered `readonly` — the DM's read-only sheet modal renders the tab components directly, so it never triggers a write. Every consumer of these fields (player sheet, DM's `PartyOverview`, `GeneralView`) reads the single stored field directly — never recompute the formula ad hoc in a display component, or it'll drift from what the live-synced value actually is (this exact bug existed for D&D Initiative and Passive Perception before this pattern existed: `PartyOverview` was independently adding the Dex/Wis modifier on top of the stored field for display only, so the DM and the player saw different numbers for the same stat).
+
+**Field info buttons** — `InfoButton` (`src/components/shared/InfoButton.tsx`) is a small "?" button meant to sit `absolute top-1 right-1` inside a `relative`-positioned stat box; clicking it calls `useToast().showToast({ title, message, variant: 'info', duration: 'persistent' })` to explain how that field is calculated (or, for manual fields like Cosmere's Deflect or Carry Capacity, where the value is supposed to come from). Persistent duration is intentional — these are opt-in reads, not passing notifications, so only the toast's X button dismisses them.
+
+**Inventory tabs** — Both systems have an Inventory tab (`src/components/player/InventoryTab.tsx` for D&D, `src/components/player/cosmere/InventoryTab.tsx` for Cosmere) built from two shared pieces: `EquipmentNotes` (`src/components/shared/EquipmentNotes.tsx`), a freeform textarea bound to the universal `character.equipment` field for things not worth a full entry, and `InventoryList` (`src/components/shared/InventoryList.tsx`), a structured item CRUD list (`InventoryItem[]`, in `types/index.ts`) shared by `character.inventory` (D&D) and `character.cosmere.inventory` (Cosmere). Each item row is collapsible to show an optional `description`, same interaction pattern as `FeaturesTab`/`TalentsTab`. Each system keeps its own currency panel above the shared pieces (D&D's cp/sp/ep/gp/pp `Character.currency`, Cosmere's `cosmere.marks`) since the denominations don't overlap enough to share.
 
 **Map tokens** — `MapToken` lives on `session.tokens`, using the same 0–1 fractional-coordinate scheme as strokes/pings. Each token is either DM- or player-owned (`ownerType`); a token can optionally link to an `InitiativeEntry` via `initiativeEntryId`, and `MapCanvas` pulses whichever token matches `session.initiative[currentTurn]` while combat is active — this is the only place initiative and the map cross-reference each other. DM-uploaded token art is a separate reusable pool (`tokenImages/{id}` in Firestore, `tokens/dm/{partyId}/` in Storage) so the same image can be dropped onto multiple tokens without re-uploading. Token drag/resize/hide/delete writes go through `updateSession(partyId, { tokens: [...] })` like everything else on the session doc.
 

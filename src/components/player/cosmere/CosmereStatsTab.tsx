@@ -1,13 +1,16 @@
-import type { Character, CosmereData, CosmereAttrKey, CosmereSkillKey } from '../../../types'
+import type { Character, CosmereData, CosmereAttrKey, CosmereSkillKey, CosmereCustomSkill } from '../../../types'
 import {
   COSMERE_ATTR_LABELS, COSMERE_ATTR_GROUPS,
   COSMERE_SKILL_LABELS, COSMERE_SKILL_ATTR,
   blankCosmereData, formatModifier,
+  COSMERE_ATTR_SHORT_LABELS,
 } from '../../../types'
 import { updateCharacter } from '../../../lib/db'
 import NumInput from '../../shared/NumInput'
 
 interface Props { character: Character; readonly?: boolean }
+
+function genId() { return Math.random().toString(36).slice(2, 9) }
 
 export default function CosmereStatsTab({ character, readonly = false }: Props) {
   const cosmere: CosmereData = { ...blankCosmereData(), ...character.cosmere }
@@ -22,6 +25,7 @@ export default function CosmereStatsTab({ character, readonly = false }: Props) 
       <Expertises cosmere={cosmere} readonly={readonly} onUpdate={updateCosmere} />
       <Attributes cosmere={cosmere} readonly={readonly} onUpdate={updateCosmere} />
       <Skills cosmere={cosmere} readonly={readonly} onUpdate={updateCosmere} />
+      <CustomSkills cosmere={cosmere} readonly={readonly} onUpdate={updateCosmere} />
     </div>
   )
 }
@@ -157,6 +161,84 @@ function Skills({ cosmere, readonly, onUpdate }: {
         ))}
       </div>
       <p className="text-ash-400 text-xs mt-2">Skill bonus = linked attribute + rank.</p>
+    </div>
+  )
+}
+
+function CustomSkills({ cosmere, readonly, onUpdate }: {
+  cosmere: CosmereData; readonly: boolean; onUpdate: (p: Partial<CosmereData>) => void
+}) {
+  const list = cosmere.customSkills ?? []
+
+  function add() {
+    onUpdate({ customSkills: [...list, { id: genId(), name: '', attr: 'strength', rank: 0 }] })
+  }
+  function update(id: string, patch: Partial<CosmereCustomSkill>) {
+    onUpdate({ customSkills: list.map(s => s.id === id ? { ...s, ...patch } : s) })
+  }
+  function remove(id: string) {
+    onUpdate({ customSkills: list.filter(s => s.id !== id) })
+  }
+
+  return (
+    <div className="card-inner p-3">
+      <div className="flex items-center justify-between mb-2 gap-2">
+        <div>
+          <p className="section-title mb-0">Custom Skills</p>
+          <p className="text-ash-400 text-xs">Radiant surges and other skills unique to your Path</p>
+        </div>
+        {!readonly && (
+          <button className="btn-ghost text-xs whitespace-nowrap" onClick={add}>+ Add</button>
+        )}
+      </div>
+      {list.length === 0 && (
+        <p className="text-ash-400 text-sm text-center py-2">No custom skills added yet</p>
+      )}
+      <div className="space-y-1.5">
+        {list.map(skill => {
+          const bonus = cosmere.attributes[skill.attr] + skill.rank
+          return (
+            <div key={skill.id} className="flex items-center gap-2">
+              <span className="font-mono text-sm text-ash-200 w-7 flex-shrink-0">{formatModifier(bonus)}</span>
+              {readonly ? (
+                <>
+                  <span className="text-ash-200 text-sm flex-1">{skill.name || 'Unnamed'}</span>
+                  <span className="text-ash-400 text-xs">{COSMERE_ATTR_LABELS[skill.attr]}</span>
+                  <span className="font-mono text-xs text-ash-400">rank {skill.rank}</span>
+                </>
+              ) : (
+                <>
+                  <input
+                    className="input flex-1"
+                    value={skill.name}
+                    placeholder="Adhesion"
+                    onChange={e => update(skill.id, { name: e.target.value })}
+                  />
+                  <select
+                    className="input w-16 flex-shrink-0"
+                    value={skill.attr}
+                    onChange={e => update(skill.id, { attr: e.target.value as CosmereAttrKey })}
+                  >
+                    {(Object.keys(COSMERE_ATTR_SHORT_LABELS) as CosmereAttrKey[]).map(a => (
+                      <option key={a} value={a}>{COSMERE_ATTR_SHORT_LABELS[a]}</option>
+                    ))}
+                  </select>
+                  <NumInput
+                    className="w-10 input text-center font-mono flex-shrink-0"
+                    min={0} max={5}
+                    value={skill.rank}
+                    onCommit={n => update(skill.id, { rank: n })}
+                  />
+                  <button
+                    className="text-ash-400 hover:text-crimson-400 text-sm flex-shrink-0"
+                    onClick={() => remove(skill.id)}
+                  >✕</button>
+                </>
+              )}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

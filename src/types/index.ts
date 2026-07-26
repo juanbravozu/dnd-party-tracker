@@ -161,6 +161,11 @@ export const COSMERE_ATTR_LABELS: Record<CosmereAttrKey, string> = {
   willpower: 'Willpower', awareness: 'Awareness', presence: 'Presence',
 }
 
+export const COSMERE_ATTR_SHORT_LABELS: Record<CosmereAttrKey, string> = {
+  strength: 'STR', speed: 'SPD', intellect: 'INT',
+  willpower: 'WIL', awareness: 'AWR', presence: 'PRS',
+}
+
 // Attributes are organized into three paired groups.
 export const COSMERE_ATTR_GROUPS: { label: string; attrs: CosmereAttrKey[] }[] = [
   { label: 'Physical', attrs: ['strength', 'speed'] },
@@ -195,6 +200,15 @@ export const COSMERE_SKILL_ATTR: Record<CosmereSkillKey, CosmereAttrKey> = {
   deception: 'presence', leadership: 'presence', persuasion: 'presence',
 }
 
+// Player-defined skills (e.g. Radiant surges unlocked by a Path) — same bonus math as
+// built-in skills (attributes[attr] + rank), but with a freeform name and no fixed key.
+export interface CosmereCustomSkill {
+  id: string
+  name: string
+  attr: CosmereAttrKey
+  rank: number
+}
+
 export interface CosmereTalent {
   id: string
   name: string
@@ -209,13 +223,17 @@ export interface CosmereGoal {
   progress: number      // 0..3
 }
 
-export interface CosmereItem {
+// Shared inventory item shape — used by both D&D's Character.inventory and Cosmere's
+// CosmereData.inventory. `description` is optional and rendered as a collapsible, same
+// treatment as Feature/Talent descriptions.
+export interface InventoryItem {
   id: string
   name: string          // only required field
   category: string
   amount: number
-  value: number         // in marks
+  value: number         // in the system's currency (marks for Cosmere)
   weight: number
+  description?: string
 }
 
 export interface CosmereData {
@@ -228,6 +246,7 @@ export interface CosmereData {
   // Core stats
   attributes: Record<CosmereAttrKey, number>   // typically 0..8
   skills: Record<CosmereSkillKey, number>      // ranks, typically 0..5
+  customSkills: CosmereCustomSkill[]           // player-defined skills, e.g. Radiant surges
   expertises: string[]                         // list of expertise names
 
   // Defenses — physicalDefense = Character.ac (shared with DM combat tools)
@@ -241,11 +260,15 @@ export interface CosmereData {
   recoveryDie: string   // e.g. 'd6'
   senses: number
 
+  // Carry capacity — manual, STR-based lookup table (not auto-calculated); replaces the
+  // Initiative stat in Cosmere's Combat tab, which doesn't use initiative.
+  carryCapacity: { lift: number; carry: number }   // kg
+
   // Lists
   talents: CosmereTalent[]
   goals: CosmereGoal[]
   attacks: Attack[]     // reuses the shared Attack shape
-  inventory: CosmereItem[]
+  inventory: InventoryItem[]
   marks: number         // money
 }
 
@@ -260,11 +283,13 @@ export function blankCosmereData(): CosmereData {
     path: '', ancestry: '', purpose: '', obstacle: '',
     attributes: zeroAttrs,
     skills: zeroSkills,
+    customSkills: [],
     expertises: [],
     cognitiveDefense: 10, spiritualDefense: 10, deflect: 0,
     focus: { current: 2, max: 2 },
     investiture: { current: 0, max: 0 },
     recoveryDie: 'd6', senses: 0,
+    carryCapacity: { lift: 45, carry: 22.5 },   // matches the STR-0 row of the lookup table
     talents: [], goals: [], attacks: [], inventory: [], marks: 0,
   }
 }
@@ -317,8 +342,9 @@ export interface Character {
 
   // Inventory & Features
   features: Feature[]
-  equipment: string
+  equipment: string      // freeform "small things not worth a full entry" notes — shared by both systems
   currency: { cp: number; sp: number; ep: number; gp: number; pp: number }
+  inventory: InventoryItem[]   // structured item list — D&D's counterpart to cosmere.inventory
 
   // Notes
   notes: string
@@ -590,6 +616,7 @@ export function blankCharacter(
     spells: [],
     features: [], equipment: '',
     currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
+    inventory: [],
     notes: '', backstory: '',
     updatedAt: Date.now(),
   }

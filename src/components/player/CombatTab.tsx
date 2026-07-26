@@ -1,6 +1,7 @@
 import type { Character } from '../../types'
 import { updateCharacter } from '../../lib/db'
 import NumInput from '../shared/NumInput'
+import InfoButton from '../shared/InfoButton'
 
 interface Props { character: Character; readonly?: boolean }
 
@@ -10,19 +11,26 @@ export default function CombatTab({ character, readonly = false }: Props) {
       <div className="grid grid-cols-3 gap-3">
         <QuickStat label="Armor Class" value={character.ac} field="ac" character={character} readonly={readonly} />
         <QuickStat label="Speed" value={character.speed} field="speed" character={character} readonly={readonly} suffix=" ft" />
-        <QuickStat label="Initiative" value={character.initiative} field="initiative" character={character} readonly={readonly} signed />
+        <QuickStat
+          label="Initiative" value={character.initiative} field="initiative" character={character} readonly={readonly} signed
+          info={{ title: 'Initiative', message: 'Auto-calculated as your Dexterity modifier. It updates automatically whenever Dexterity changes — edit the value directly to override it (e.g. for the Alert feat).' }}
+        />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <QuickStat label="Proficiency Bonus" value={character.proficiencyBonus} field="proficiencyBonus" character={character} readonly={readonly} signed />
-        <QuickStat label="Passive Perception" value={character.passivePerception} field="passivePerception" character={character} readonly={readonly} />
+        <QuickStat
+          label="Passive Perception" value={character.passivePerception} field="passivePerception" character={character} readonly={readonly}
+          info={{ title: 'Passive Perception', message: "Auto-calculated as 10 + Wisdom modifier, plus your proficiency bonus if you're proficient in Perception. Updates automatically — edit the value directly to override it." }}
+        />
       </div>
       <HitDice character={character} readonly={readonly} />
     </div>
   )
 }
 
-function QuickStat({ label, value, field, character, readonly, suffix = '', signed = false }: {
+function QuickStat({ label, value, field, character, readonly, suffix = '', signed = false, info }: {
   label: string; value: number; field: keyof Character; character: Character; readonly: boolean; suffix?: string; signed?: boolean
+  info?: { title: string; message: string }
 }) {
   async function update(n: number) {
     if (readonly) return
@@ -30,7 +38,8 @@ function QuickStat({ label, value, field, character, readonly, suffix = '', sign
   }
 
   return (
-    <div className="stat-box py-3">
+    <div className="stat-box relative py-3">
+      {info && <InfoButton title={info.title} message={info.message} />}
       <p className="stat-label">{label}</p>
       {readonly ? (
         <p className="stat-value text-2xl mt-1">{signed && value >= 0 ? '+' : ''}{value}{suffix}</p>
